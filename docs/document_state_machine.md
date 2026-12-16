@@ -1,6 +1,6 @@
 # Document state machine
 
-How a document moves between states in `mod_documentcompliance`, as of version 2026121411.
+How a document moves between states in `mod_documentcompliance`, as of version 2026121412.
 
 Each upload is its own record in `documentcompliance_documents`. Renewing a document creates a new record; the old one
 stays as a history of what was accepted.
@@ -133,17 +133,18 @@ remove documents whatever their state.
 - Reviewers can correct a document's details in any status. This never changes the stored status, so moving the
   expiration date of an Expired document into the future doesn't make it valid again.
 
-## Example: renewing a CPR card, with sign-off required
+## Example: renewing a first aid certificate, with sign-off required
 
 | Step | Old document | New document | Item met? |
 |---|---|---|---|
-| Old card is valid for months | Approved | | Yes |
+| Old certificate is valid for months | Approved | | Yes |
 | Warning period starts | Expiring | | Yes |
 | Student drafts, submits, or has a renewal rejected | Expiring | Draft, Submitted or Rejected | Yes |
 | Renewal is approved | Replaced | Approved | Yes |
 
-If the old card's date passes while the renewal is still waiting for review, the old card becomes Expired, the item is no
-longer met, and the course is reset if that setting is on. Approving the renewal then meets the item again.
+If the old certificate's date passes while the renewal is still waiting for review, the old certificate becomes
+Expired, the item is no longer met, and the course is reset if that setting is on. Approving the renewal then meets
+the item again.
 
 ## Background work
 

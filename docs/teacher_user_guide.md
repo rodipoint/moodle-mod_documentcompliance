@@ -7,13 +7,13 @@ This guide covers setting up the documents an activity asks for, and two common 
 
 ## Setting Up the Document Set
 
-An activity asks for one or more documents. For example, an EMT activity might need both an EMT certificate and a CPR card. In the activity settings, under **Configuration defaults**, each document has a row:
+An activity asks for one or more documents. For example, a volunteer activity might need both a background check and a first aid certificate. In the activity settings, under **Configuration defaults**, each document has a row:
 
 - **Document 1, 2, ...**: the document's name, as students see it in their checklist.
 - **Required**: students must have this document approved to complete the activity. Untick it to collect a document without it counting towards completion.
 - **Document identity number required**: students must enter the document's number.
 - **Credential valid for**: a number of days, months or years (for example, 2 years). Students then cannot enter an expiration date later than the issue date plus that period, and new submissions default to the full period. Leave it at 0 for no limit. Site administrators set the default for new documents in the plugin's site settings.
-- **Names to choose from** (under **Show more...**): one name per line, when the document can be one of several kinds (for example EMT-B and EMT-P). Students pick one when they upload.
+- **Names to choose from** (under **Show more...**): one name per line, when the document can be one of several kinds (for example Standard check and Enhanced check). Students pick one when they upload.
 
 Use **Add another document** for another row. To remove a document, clear its name; you can't remove a document students have already uploaded.
 

@@ -13,7 +13,7 @@ This repository holds one plugin, and its root is the plugin directory.
 |---|---|
 | Component | `mod_documentcompliance` |
 | Release | `1.0` |
-| Version | `2026121411` |
+| Version | `2026121412` |
 | Requires | `2025100600` (Moodle 5.1) |
 | Maturity | `MATURITY_BETA` |
 | Source | https://github.com/rodipoint/moodle-mod_documentcompliance |
@@ -29,9 +29,10 @@ This repository holds one plugin, and its root is the plugin directory.
 ## Features
 
 - Course activities for tracking the documents learners must hold.
-- **Document sets**: an activity asks for one or more documents, for example an EMT set asking for both an EMT
-  certificate and a CPR card. Each document in the set is required or optional, has its own validity period and
-  ID-number rule, and can offer a list of accepted names (e.g. "EMT-B" or "EMT-P").
+- **Document sets**: an activity asks for one or more documents, for example a volunteer set asking for both a
+  background check and a first aid certificate. Each document in the set is required or optional, has its own
+  validity period and ID-number rule, and can offer a list of accepted names (e.g. "Standard check" or
+  "Enhanced check").
 - Learners see a checklist of the set with the status of each document, and upload each one separately,
   as a draft or for review.
 - Reviewers approve or reject each document separately; a rejection needs a reason, and the learner can correct and
