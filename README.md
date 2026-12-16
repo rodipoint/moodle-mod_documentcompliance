@@ -13,9 +13,18 @@ This repository holds one plugin, and its root is the plugin directory.
 |---|---|
 | Component | `mod_documentcompliance` |
 | Release | `1.0` |
-| Version | `2026121403` |
+| Version | `2026121411` |
 | Requires | `2025100600` (Moodle 5.1) |
 | Maturity | `MATURITY_BETA` |
+| Source | https://github.com/rodipoint/moodle-mod_documentcompliance |
+| Bug reports | https://github.com/rodipoint/moodle-mod_documentcompliance/issues |
+
+## Requirements
+
+- Moodle 5.1 or later.
+- Tested on PostgreSQL. MySQL and MariaDB have not been tested yet.
+- Optional: Ghostscript, for previews of uploaded PDFs and for showing them in the PDF report
+  (**Site administration > Server > System paths > Path to ghostscript**).
 
 ## Features
 
@@ -25,8 +34,9 @@ This repository holds one plugin, and its root is the plugin directory.
   ID-number rule, and can offer a list of accepted names (e.g. "EMT-B" or "EMT-P").
 - Learners see a checklist of the set with the status of each document, and upload each one separately,
   as a draft or for review.
-- Reviewers approve or reject each document separately; a rejection needs a reason, and the learner can correct and resubmit.
-  Reviewers can also correct a document's details, or upload a document on a learner's behalf (approved on upload).
+- Reviewers approve or reject each document separately; a rejection needs a reason, and the learner can correct and
+  resubmit. Reviewers can also correct a document's details, or upload a document on a learner's behalf (approved on
+  upload).
 - Optional self-certification instead of review.
 - Status tracking: draft, submitted, pending approval, approved, expiring, rejected, expired and replaced
   (see `docs/document_state_machine.md`).
@@ -39,24 +49,25 @@ This repository holds one plugin, and its root is the plugin directory.
   messages or a reset. Self-certified documents are handled the same way as approved ones.
 - A **dashboard** (`dashboard.php`), linked from the top menu for anyone who reviews documents somewhere. It lists
   documents across all the reviewer's activities, filtered by course, activity, status (including documents not
-  submitted) and student (anyone enrolled in those courses): a site manager sees every activity, a category manager their categories, a teacher their own courses (whoever has
-  `mod/documentcompliance:viewreport` in the activity). From it reviewers approve submitted documents in bulk, download
-  the report (CSV and other data formats, or a PDF, below) and export documents as a ZIP of the uploaded files in
-  Course/Activity/Student folders with an `index.csv`. The ZIP is built as it downloads and no copy is kept on
-  the server. The top-menu link can be turned off in the plugin's site settings.
+  submitted) and student (anyone enrolled in those courses): a site manager sees every activity, a category manager
+  their categories, a teacher their own courses (whoever has `mod/documentcompliance:viewreport` in the activity).
+  From it reviewers approve submitted documents in bulk, download the report (CSV and other data formats, or a PDF,
+  below) and export documents as a ZIP of the uploaded files in Course/Activity/Student folders with an `index.csv`.
+  The ZIP is built as it downloads and no copy is kept on the server. The top-menu link can be turned off in the
+  plugin's site settings.
 - A report (`report.php`) with downloads in every Moodle data format (CSV cells are guarded against formula
   injection) and a PDF.
 - The PDF report, from the dashboard or an activity's report, is a table grouped by student or by course, each starting
   a new page. It lists what the page's filter finds, which can include documents not submitted by enrolled students who
-  can reach the activity, and names the filter on its cover. It can show each document under its details; showing uploaded PDFs needs Ghostscript (**Site administration >
-  Server > System paths > Path to ghostscript**).
+  can reach the activity, and names the filter on its cover. It can show each document under its details; showing
+  uploaded PDFs needs Ghostscript (see Requirements).
 - Lists and the PDF report show a small JPEG preview of each document, made by an ad-hoc task after the upload (or when
   first needed) and kept in the `preview` file area. It is served with the same checks as the document and deleted with
   it. PDFs need Ghostscript for this; without it, lists draw them in the browser. SVG files are shown as they are, and
   are left out of the PDF report.
 - Notifications are sent by ad-hoc tasks straight after the action; the scheduled task
   `\mod_documentcompliance\task\process_notifications` catches anything missed and handles expiry.
-- Message providers: sign-off decision, expiry and submission (to reviewers).
+- Message providers: sign-off decision, expiring document, expired document and submission (to reviewers).
 - The document page adapts to the screen: the file sits beside its details when there is room and above them when not.
   On touch devices PDFs are drawn with the bundled PDF.js, because mobile browsers can't show them in a page.
 - Downloads and exports from the dashboard are logged (`\mod_documentcompliance\event\documents_exported`).
@@ -86,13 +97,20 @@ This repository holds one plugin, and its root is the plugin directory.
 
 ## Installation
 
-1. Put the contents of this repository in `mod/documentcompliance` under your Moodle code directory
-   (`public/mod/documentcompliance` on Moodle 5.1+), for example:
-   `git clone <repo-url> public/mod/documentcompliance`
-2. Visit **Site administration > Notifications** to run the install.
-3. Check it is enabled under **Site administration > Plugins > Activity modules > Document Compliance**.
+### From a ZIP file
 
-To build an install zip, archive the repository contents inside a top-level `documentcompliance/` folder.
+1. Build the ZIP: archive the repository contents inside a top-level `documentcompliance/` folder, for example
+   `git archive --prefix=documentcompliance/ -o mod_documentcompliance.zip HEAD`.
+2. Upload it under **Site administration > Plugins > Install plugins** and follow the prompts.
+
+### With git
+
+1. Clone the repository into `public/mod/documentcompliance` under your Moodle code directory:
+   `git clone https://github.com/rodipoint/moodle-mod_documentcompliance.git public/mod/documentcompliance`
+2. Visit **Site administration > Notifications** to run the install.
+
+After either method, check the plugin is enabled under **Site administration > Plugins > Activity modules >
+Document Compliance**. No other setup is needed; the site defaults are under the same page's settings.
 
 ## Usage
 
@@ -110,8 +128,26 @@ To build an install zip, archive the repository contents inside a top-level `doc
 - Date-detection unit tests (Node.js 18+): `node --test 'tests/js/*.test.mjs'`
 - JavaScript is in `amd/src/`; rebuild `amd/build/` with `npx grunt amd` from the plugin directory inside a Moodle
   checkout that has its npm dependencies installed.
+
+## Documentation and support
+
 - User guides: [teacher](docs/teacher_user_guide.md), [student](docs/student_user_guide.html).
+- How a document moves between states: [document state machine](docs/document_state_machine.md).
+- Report bugs and suggest improvements on the
+  [issue tracker](https://github.com/rodipoint/moodle-mod_documentcompliance/issues).
 
 ## License
 
-GNU GPL v3 or later.
+Copyright 2026 Rodi Point Solutions LLC.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program (see `COPYING.txt`).
+If not, see <https://www.gnu.org/licenses/>.
+
+Bundled third-party libraries keep their own licenses; see `thirdpartylibs.xml`.
