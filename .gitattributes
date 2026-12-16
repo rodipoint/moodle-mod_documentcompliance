@@ -1,0 +1,3 @@
+# Kept out of the install ZIP built with git archive (release workflow and Moodle Marketplace).
+.github export-ignore
+.gitattributes export-ignore

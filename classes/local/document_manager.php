@@ -135,7 +135,7 @@ class document_manager {
     }
 
     /**
-     * A user's documents in this activity, newest expiry first.
+     * A user's documents in this activity, newest expiry first, with documents that never expire before the rest.
      *
      * @param int $userid Owner.
      * @return stdClass[] Documents with their state.
@@ -145,7 +145,9 @@ class document_manager {
             'd.userid = :userid',
             ['userid' => $userid],
             document_state::all(),
-            's.expirationdate DESC, s.issuedate DESC, s.timemodified DESC, s.id DESC'
+            // Databases disagree on where NULL sorts (PostgreSQL first, MySQL and MariaDB last), so say it outright.
+            'CASE WHEN s.expirationdate IS NULL THEN 0 ELSE 1 END, s.expirationdate DESC, s.issuedate DESC, '
+                . 's.timemodified DESC, s.id DESC'
         );
     }
 

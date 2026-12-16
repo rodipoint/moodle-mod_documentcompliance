@@ -1,0 +1,59 @@
+# Publishes a release when a version tag such as v1.0 is pushed.
+#
+# 1. Checks the tag matches $plugin->release in version.php, so a release can't go out with the wrong version.
+# 2. Builds the install ZIP (a documentcompliance/ folder holding the plugin) and attaches it to a GitHub release.
+# 3. Optionally submits the same tagged version to Moodle Marketplace with Moodle HQ's release workflow
+#    (https://github.com/moodlehq/moodle-plugin-release). This runs only when the repository variable
+#    MOODLE_MARKETPLACE_RELEASE is 'true' and the secret MOODLE_MARKETPLACE_TOKEN holds a Marketplace API token.
+#    The plugin must already be registered on the Marketplace.
+#
+# Tag a commit only after the CI workflow has passed on it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  github-release:
+    name: GitHub release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # Create the release and attach the ZIP.
+    steps:
+      - name: Check out the tagged code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check the tag matches version.php
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          RELEASE=$(php -r 'define("MOODLE_INTERNAL", 1); $plugin = new stdClass(); include "version.php"; echo $plugin->release;')
+          if [ "$TAG" != "v$RELEASE" ]; then
+            echo "::error::Tag $TAG doesn't match \$plugin->release '$RELEASE' in version.php (expected v$RELEASE)."
+            exit 1
+          fi
+
+      - name: Build the install ZIP
+        run: git archive --format=zip --prefix=documentcompliance/ -o mod_documentcompliance.zip HEAD
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" mod_documentcompliance.zip --title "Document Compliance $TAG" --generate-notes --verify-tag
+
+  marketplace:
+    name: Moodle Marketplace
+    needs: github-release
+    if: ${{ vars.MOODLE_MARKETPLACE_RELEASE == 'true' }}
+    permissions:
+      contents: read
+    uses: moodlehq/moodle-plugin-release/.github/workflows/moodle-release.yml@7c56bd9ce7b0a3125459924e7bd08570d41b9aa3 # main, revision 2026101401
+    secrets:
+      MOODLE_MARKETPLACE_TOKEN: ${{ secrets.MOODLE_MARKETPLACE_TOKEN }}
