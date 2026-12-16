@@ -17,10 +17,11 @@
 {{!
     @template mod_documentcompliance/document_preview
 
-    A table row showing the document described by the row above it.
+    The document described by the table row above, shown in the cell of the row below it.
+    The including template provides that row and cell, with colspan from this context.
 
     Context variables required for this template:
-    * colspan - columns in the table
+    * colspan - columns in the table, for the including template's cell
     * link - page opened by clicking the image
     * isimage, ispdf - what the file is; the mod_documentcompliance/pdfviewer module draws PDFs
     * url, filename - the picture or PDF, and the uploaded file's name, when it can be shown
@@ -40,11 +41,7 @@
         "note": null
     }
 }}
-<tr class="mod-documentcompliance-preview">
-    <td colspan="{{colspan}}">
-        {{#isimage}}<a href="{{link}}"><img src="{{url}}" alt="{{filename}}" loading="lazy" decoding="async"
-            {{#width}}width="{{width}}" height="{{height}}"{{/width}}></a>{{/isimage}}
-        {{#ispdf}}<a href="{{link}}" aria-label="{{filename}}" data-region="mod_documentcompliance-pdf-preview" data-url="{{url}}"></a>{{/ispdf}}
-        {{#note}}<em>{{note}}</em>{{/note}}
-    </td>
-</tr>
+{{#isimage}}<a href="{{link}}"><img src="{{url}}" alt="{{filename}}" loading="lazy" decoding="async"
+    {{#width}}width="{{width}}" height="{{height}}"{{/width}}></a>{{/isimage}}
+{{#ispdf}}<a href="{{link}}" aria-label="{{filename}}" data-region="mod_documentcompliance-pdf-preview" data-url="{{url}}"></a>{{/ispdf}}
+{{#note}}<em>{{note}}</em>{{/note}}

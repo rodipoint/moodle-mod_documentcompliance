@@ -20,7 +20,6 @@
  * only a picture) with Tesseract.js OCR. Nothing is sent to any outside service. The dates are a
  * suggestion: the student sees them highlighted and can change them, and the server still applies
  * all of its usual checks.
-
  *
  * @module     mod_documentcompliance/autodetect
  * @copyright  2026 Rodi Point Solutions LLC
@@ -331,7 +330,7 @@ function pageText(content) {
         for (const item of row.items) {
             // Keep a wide gap between columns so labels and dates stay apart.
             if (end !== null) {
-                line += item.x - end > 20 ? '    ' : (item.x - end > 1 ? ' ' : '');
+                line += gapText(item.x - end);
             }
             line += item.str;
             end = item.x + item.width;
@@ -390,6 +389,65 @@ async function ocr(canvas) {
 }
 
 /**
+ * Spacing for the gap between two pieces of text on a PDF line.
+ *
+ * @param {number} gap Gap width in PDF units.
+ * @returns {string} Four spaces for a column gap, one for a word gap, none when the pieces touch.
+ */
+function gapText(gap) {
+    if (gap > 20) {
+        return '    ';
+    }
+    return gap > 1 ? ' ' : '';
+}
+
+/**
+ * The expiration date to fill in: the detected one, or the issue date plus the validity period when the
+ * certificate shows none, pulled back to that latest allowed date when it is later.
+ *
+ * @param {{issue: object|null, expiry: object|null}} found Detected dates.
+ * @returns {{expiry: object|null, clamped: boolean}}
+ */
+function allowedExpiry(found) {
+    const issue = found.issue || readDate('issuedate');
+    if (!cfg.validity || !issue) {
+        return {expiry: found.expiry, clamped: false};
+    }
+    const max = addPeriod(issue, cfg.validity.period, cfg.validity.unit);
+    if (!found.expiry) {
+        // The certificate shows no expiration date: use the full validity period.
+        return {expiry: max, clamped: false};
+    }
+    if (compare(found.expiry, max) > 0) {
+        return {expiry: max, clamped: true};
+    }
+    return {expiry: found.expiry, clamped: false};
+}
+
+/**
+ * The message telling the student which dates were filled in, and how far to trust them.
+ *
+ * @param {{issue: object|null, expiry: object|null, guessed: boolean}} found Detected dates.
+ * @param {string[]} filled Descriptions of the dates filled in.
+ * @param {object|null} expiry The expiration date filled in.
+ * @param {boolean} clamped Whether the detected expiration date was pulled back.
+ * @returns {string}
+ */
+function resultMessage(found, filled, expiry, clamped) {
+    let message = `${cfg.strings.found} ${filled.join('; ')}.`;
+    if (found.issue?.ambiguous || found.expiry?.ambiguous) {
+        message += ' ' + cfg.strings.ambiguous;
+    }
+    if (!found.expiry && expiry) {
+        message += ' ' + cfg.strings.calculated;
+    }
+    if (clamped) {
+        message += ' ' + cfg.strings.clamped.replace('{date}', formatDate(found.expiry));
+    }
+    return message + ' ' + cfg.strings.check;
+}
+
+/**
  * Put detected dates into the form and tell the student what happened.
  *
  * @param {{issue: object|null, expiry: object|null, guessed: boolean}} found
@@ -400,24 +458,10 @@ function applyDates(found) {
         return;
     }
     const filled = [];
-    let clamped = false;
     if (found.issue && setDate('issuedate', found.issue)) {
         filled.push(`${cfg.strings.issuedate}: ${formatDate(found.issue)}`);
     }
-    let expiry = found.expiry;
-    if (cfg.validity) {
-        const issue = found.issue || readDate('issuedate');
-        if (issue) {
-            const max = addPeriod(issue, cfg.validity.period, cfg.validity.unit);
-            if (!expiry) {
-                // The certificate shows no expiration date: use the full validity period.
-                expiry = max;
-            } else if (compare(expiry, max) > 0) {
-                expiry = max;
-                clamped = true;
-            }
-        }
-    }
+    const {expiry, clamped} = allowedExpiry(found);
     if (expiry && setDate('expirationdate', expiry)) {
         filled.push(`${cfg.strings.expirationdate}: ${formatDate(expiry)}`);
     }
@@ -425,18 +469,7 @@ function applyDates(found) {
         status(cfg.strings.notfound);
         return;
     }
-    let message = `${cfg.strings.found} ${filled.join('; ')}.`;
-    if ((found.issue && found.issue.ambiguous) || (found.expiry && found.expiry.ambiguous)) {
-        message += ' ' + cfg.strings.ambiguous;
-    }
-    if (!found.expiry && expiry) {
-        message += ' ' + cfg.strings.calculated;
-    }
-    if (clamped) {
-        message += ' ' + cfg.strings.clamped.replace('{date}', formatDate(found.expiry));
-    }
-    message += ' ' + cfg.strings.check;
-    status(message, clamped || found.guessed ? 'warning' : 'success');
+    status(resultMessage(found, filled, expiry, clamped), clamped || found.guessed ? 'warning' : 'success');
 }
 
 /**

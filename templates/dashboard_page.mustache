@@ -148,7 +148,11 @@
                             {{#reviewurl}}<a class="btn btn-sm btn-outline-primary" href="{{reviewurl}}">{{#str}} review, mod_documentcompliance {{/str}}</a>{{/reviewurl}}
                         </td>
                     </tr>
-                    {{#preview}}{{> mod_documentcompliance/document_preview }}{{/preview}}
+                    {{#preview}}
+                    <tr class="mod-documentcompliance-preview">
+                        <td colspan="{{colspan}}">{{> mod_documentcompliance/document_preview }}</td>
+                    </tr>
+                    {{/preview}}
                     {{/rows}}
                 </tbody>
             </table>

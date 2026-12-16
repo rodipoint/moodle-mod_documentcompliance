@@ -66,7 +66,11 @@
                     {{#cells}}<td>{{#badge}}<span class="badge rounded-pill {{badge}}">{{text}}</span>{{/badge}}{{^badge}}{{text}}{{/badge}}</td>{{/cells}}
                     <td>{{#url}}<a class="btn btn-sm btn-outline-primary" href="{{url}}">{{#str}} view, mod_documentcompliance {{/str}}</a>{{/url}}</td>
                 </tr>
-                {{#preview}}{{> mod_documentcompliance/document_preview }}{{/preview}}
+                {{#preview}}
+                <tr class="mod-documentcompliance-preview">
+                    <td colspan="{{colspan}}">{{> mod_documentcompliance/document_preview }}</td>
+                </tr>
+                {{/preview}}
                 {{/rows}}
             </tbody>
         </table>

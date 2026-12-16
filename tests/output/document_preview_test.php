@@ -68,7 +68,16 @@ final class document_preview_test extends \advanced_testcase {
         $output = $PAGE->get_renderer('mod_documentcompliance');
         $html = $output->render_from_template('mod_documentcompliance/document_preview', $image);
         $this->assertStringContainsString('alt="card.png"', $html);
-        $this->assertStringContainsString('colspan="9"', $html);
+        // The preview is only the cell's content: the report and the dashboard each wrap it in a full-width row.
+        $this->assertStringNotContainsString('<td', $html);
+        $row = '/<tr class="mod-documentcompliance-preview">\s*<td colspan="9"><a href="https:\/\/example\.com\/review"><img /';
+        foreach (['report_page', 'dashboard_page'] as $template) {
+            $page = $output->render_from_template('mod_documentcompliance/' . $template, [
+                'hasrows' => true,
+                'rows' => [['cells' => [], 'preview' => $image]],
+            ]);
+            $this->assertMatchesRegularExpression($row, $page, $template);
+        }
         $html = $output->render_from_template('mod_documentcompliance/document_preview', $pdf);
         $this->assertStringContainsString('data-region="mod_documentcompliance-pdf-preview"', $html);
     }

@@ -150,10 +150,11 @@ function classify(text, nearEnd = true) {
     const last = (re) => {
         let pos = -1;
         for (const m of text.matchAll(re)) {
-            pos = nearEnd ? m.index + m[0].length : (pos === -1 ? m.index : pos);
             if (!nearEnd) {
-                break;
+                // The label follows the date, so the closest one is the first.
+                return m.index;
             }
+            pos = m.index + m[0].length;
         }
         return pos;
     };
@@ -252,17 +253,44 @@ function resolveNumeric(candidates, dayFirst) {
 }
 
 /**
- * Find the issue and expiration dates in a credential's text.
+ * A label's kind with a weight: how much it outranks other labels for the same date.
  *
- * @param {string} text Text read from the document (lines separated by newlines).
- * @param {{dayFirst?: boolean}} options dayFirst: read 03/04/2025 as 3 April when the document gives no clue.
- * @returns {{issue: object|null, expiry: object|null, guessed: boolean}}
- *   Each date is {y, m, d, ambiguous, monthOnly}. guessed is true when a date was picked without a label.
+ * @param {{kind: string|null, strong: boolean}} label From classify().
+ * @param {number} strongWeight Weight of a strong label.
+ * @param {number} weakWeight Weight of a weak one.
+ * @returns {{kind: string, weight: number}|null} Null when the text named no kind of date.
  */
-export function findCredentialDates(text, {dayFirst = false} = {}) {
-    const lines = String(text).split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim());
-    const candidates = [];
+function weighted(label, strongWeight, weakWeight) {
+    if (!label.kind) {
+        return null;
+    }
+    return {kind: label.kind, weight: label.strong ? strongWeight : weakWeight};
+}
 
+/**
+ * The nearest non-empty line in the two lines above a line.
+ *
+ * @param {string[]} lines All lines.
+ * @param {number} index Line index.
+ * @returns {string} Empty when there is none.
+ */
+function lineAbove(lines, index) {
+    for (let i = index - 1; i >= 0 && i >= index - 2; i--) {
+        if (lines[i]) {
+            return lines[i];
+        }
+    }
+    return '';
+}
+
+/**
+ * Every date in the text, each knowing its line and its neighbours on that line.
+ *
+ * @param {string[]} lines All lines.
+ * @returns {object[]} Candidate dates.
+ */
+function collectCandidates(lines) {
+    const candidates = [];
     lines.forEach((line, index) => {
         const dates = datesInLine(line);
         dates.forEach((date, i) => {
@@ -272,127 +300,186 @@ export function findCredentialDates(text, {dayFirst = false} = {}) {
         });
         candidates.push(...dates);
     });
+    return candidates;
+}
 
-    resolveNumeric(candidates, dayFirst);
-
-    const prevLine = (index) => {
-        for (let i = index - 1; i >= 0 && i >= index - 2; i--) {
-            if (lines[i]) {
-                return lines[i];
-            }
+/**
+ * Label from the text just before the date on its own line, including a range such as "03/2025 - 03/2027".
+ * A range also marks the date before it as the issue date.
+ *
+ * @param {object} c Candidate date.
+ * @param {string} before Text between the previous date (or the line start) and this one.
+ * @returns {{kind: string, weight: number}|null}
+ */
+function labelBefore(c, before) {
+    const prevDate = c.lineDates[c.indexInLine - 1];
+    if (prevDate && RANGE_RE.test(before)) {
+        if (!prevDate.kind) {
+            prevDate.kind = 'issue';
+            prevDate.weight = 2;
         }
-        return '';
-    };
-    const nextLine = (index) => (index + 1 < lines.length ? lines[index + 1] : '');
-
-    const usable = [];
-    for (const c of candidates) {
-        // Month-only dates: an expiry runs to the end of the month, an issue date from the start.
-        if (c.monthOnly) {
-            c.d = 1;
-        }
-        if (!isValid(c)) {
-            continue;
-        }
-        const line = lines[c.line];
-        const prevDate = c.lineDates[c.indexInLine - 1];
-        const nextDate = c.lineDates[c.indexInLine + 1];
-        const before = line.slice(prevDate ? prevDate.end : 0, c.start);
-        const after = line.slice(c.end, nextDate ? nextDate.start : c.end + 40);
-        const above = /[a-z]/i.test(before) ? '' : prevLine(c.line);
-
-        if (NEGATIVE_RE.test(before) || (above && NEGATIVE_RE.test(above) && c.lineDates.length === 1)) {
-            continue;
-        }
-
-        let label = {kind: null, strong: false};
-        let weight = 0;
-        if (prevDate && RANGE_RE.test(before)) {
-            label = {kind: 'expiry', strong: true};
-            weight = 3;
-            if (!prevDate.kind) {
-                prevDate.kind = 'issue';
-                prevDate.weight = 2;
-            }
-        } else if (/[a-z]/i.test(before)) {
-            label = classify(before);
-            weight = label.strong ? 3 : 1;
-        }
-        if (!label.kind && above) {
-            // Column layout: "Issue date   Expiration date" above "03/15/2025   03/15/2027".
-            const labels = labelsInLine(above);
-            if (labels.length && labels.length === c.lineDates.length) {
-                label = {kind: labels[c.indexInLine].kind, strong: true};
-            } else if (labels.length) {
-                // Use the label sitting closest above the date.
-                const nearest = labels.reduce((a, b) => (Math.abs(b.pos - c.start) < Math.abs(a.pos - c.start) ? b : a));
-                label = {kind: nearest.kind, strong: true};
-            } else {
-                label = classify(above);
-            }
-            weight = label.kind ? (label.strong ? 2 : 1) : 0;
-        }
-        if (!label.kind && /[a-z]/i.test(after)) {
-            label = classify(after, false);
-            weight = label.kind ? 1 : 0;
-        }
-        if (!label.kind && c.lineDates.length === 1 && !/[a-z]/i.test(line.replace(c.text, ''))) {
-            // Signature-line layout: the label is on the line below the date.
-            label = classify(nextLine(c.line), false);
-            weight = label.kind ? 1 : 0;
-        }
-        if (label.kind && (!c.kind || weight > c.weight)) {
-            c.kind = label.kind;
-            c.weight = weight;
-        }
-        usable.push(c);
+        return {kind: 'expiry', weight: 3};
     }
+    return /[a-z]/i.test(before) ? weighted(classify(before), 3, 1) : null;
+}
 
-    const pick = (kind, preferLatest) => usable
-        .filter(c => c.kind === kind)
-        .sort((a, b) => (b.weight - a.weight) || (preferLatest ? key(b) - key(a) : key(a) - key(b)))[0] || null;
-
-    let expiry = pick('expiry', true);
-    let issue = pick('issue', false);
-    if (issue && expiry && issue === expiry) {
-        issue = null;
+/**
+ * Label from the line above, for column layouts: "Issue date   Expiration date" above "03/15/2025   03/15/2027".
+ *
+ * @param {object} c Candidate date.
+ * @param {string} above The line above, or empty when the date's own line has words before it.
+ * @returns {{kind: string, weight: number}|null}
+ */
+function labelAbove(c, above) {
+    if (!above) {
+        return null;
     }
-    let guessed = false;
+    const labels = labelsInLine(above);
+    if (labels.length && labels.length === c.lineDates.length) {
+        return weighted({kind: labels[c.indexInLine].kind, strong: true}, 2, 1);
+    }
+    if (labels.length) {
+        // Use the label sitting closest above the date.
+        const nearest = labels.reduce((a, b) => (Math.abs(b.pos - c.start) < Math.abs(a.pos - c.start) ? b : a));
+        return weighted({kind: nearest.kind, strong: true}, 2, 1);
+    }
+    return weighted(classify(above), 2, 1);
+}
 
-    // No labels: use the earliest date as the issue date and the latest as the expiration date.
-    const unlabeled = usable.filter(c => !c.kind).sort((a, b) => key(a) - key(b));
+/**
+ * Label from the line below, for signature-line layouts where the date stands alone above its label.
+ *
+ * @param {object} c Candidate date.
+ * @param {string[]} lines All lines.
+ * @returns {{kind: string, weight: number}|null}
+ */
+function labelBelow(c, lines) {
+    const line = lines[c.line];
+    if (c.lineDates.length !== 1 || /[a-z]/i.test(line.replace(c.text, ''))) {
+        return null;
+    }
+    const below = c.line + 1 < lines.length ? lines[c.line + 1] : '';
+    return weighted(classify(below, false), 1, 1);
+}
+
+/**
+ * Check a candidate date and give it the kind its label names, if any.
+ *
+ * @param {object} c Candidate date; its kind and weight are set when a label is found.
+ * @param {string[]} lines All lines.
+ * @returns {boolean} False when the date is invalid or labelled as something else, such as a date of birth.
+ */
+function labelCandidate(c, lines) {
+    // Month-only dates: an expiry runs to the end of the month, an issue date from the start.
+    if (c.monthOnly) {
+        c.d = 1;
+    }
+    if (!isValid(c)) {
+        return false;
+    }
+    const line = lines[c.line];
+    const prevDate = c.lineDates[c.indexInLine - 1];
+    const nextDate = c.lineDates[c.indexInLine + 1];
+    const before = line.slice(prevDate ? prevDate.end : 0, c.start);
+    const after = line.slice(c.end, nextDate ? nextDate.start : c.end + 40);
+    const above = /[a-z]/i.test(before) ? '' : lineAbove(lines, c.line);
+
+    if (NEGATIVE_RE.test(before) || (above && NEGATIVE_RE.test(above) && c.lineDates.length === 1)) {
+        return false;
+    }
+    const label = labelBefore(c, before)
+        || labelAbove(c, above)
+        || (/[a-z]/i.test(after) ? weighted(classify(after, false), 1, 1) : null)
+        || labelBelow(c, lines);
+    if (label && (!c.kind || label.weight > c.weight)) {
+        c.kind = label.kind;
+        c.weight = label.weight;
+    }
+    return true;
+}
+
+/**
+ * Fill a missing issue or expiration date from the dates that have no label.
+ *
+ * @param {object|null} issue Labelled issue date.
+ * @param {object|null} expiry Labelled expiration date.
+ * @param {object[]} unlabeled Dates without a label, earliest first.
+ * @returns {{issue: object|null, expiry: object|null, guessed: boolean}}
+ */
+function fillFromUnlabeled(issue, expiry, unlabeled) {
     if (!issue && !expiry && unlabeled.length) {
-        guessed = true;
-        issue = unlabeled[0];
+        // No labels: use the earliest date as the issue date and the latest as the expiration date.
         const last = unlabeled[unlabeled.length - 1];
-        if (key(last) > key(issue)) {
-            expiry = last;
-        }
-    } else if (issue && !expiry) {
+        return {issue: unlabeled[0], expiry: key(last) > key(unlabeled[0]) ? last : null, guessed: true};
+    }
+    if (issue && !expiry) {
         const later = unlabeled.filter(c => key(c) > key(issue));
         if (later.length === 1) {
-            expiry = later[0];
-            guessed = true;
+            return {issue, expiry: later[0], guessed: true};
         }
     } else if (expiry && !issue) {
         const earlier = unlabeled.filter(c => key(c) < key(expiry));
         if (earlier.length === 1) {
-            issue = earlier[0];
-            guessed = true;
+            return {issue: earlier[0], expiry, guessed: true};
         }
     }
+    return {issue, expiry, guessed: false};
+}
 
-    if (issue && expiry && key(expiry) <= key(issue)) {
+/**
+ * Choose the issue and expiration dates from the usable candidates.
+ *
+ * @param {object[]} usable Valid candidates, labelled where possible.
+ * @returns {{issue: object|null, expiry: object|null, guessed: boolean}}
+ */
+function chooseDates(usable) {
+    const pick = (kind, preferLatest) => usable
+        .filter(c => c.kind === kind)
+        .sort((a, b) => (b.weight - a.weight) || (preferLatest ? key(b) - key(a) : key(a) - key(b)))[0] || null;
+
+    const expiry = pick('expiry', true);
+    let issue = pick('issue', false);
+    if (issue && issue === expiry) {
+        issue = null;
+    }
+    const unlabeled = usable.filter(c => !c.kind).sort((a, b) => key(a) - key(b));
+    const chosen = fillFromUnlabeled(issue, expiry, unlabeled);
+    if (chosen.issue && chosen.expiry && key(chosen.expiry) <= key(chosen.issue)) {
         // Labels contradict each other; keep the issue date and let the student enter the expiration date.
-        expiry = null;
+        chosen.expiry = null;
     }
+    return chosen;
+}
 
-    const out = (c, endOfMonth) => {
-        if (!c) {
-            return null;
-        }
-        const d = c.monthOnly && endOfMonth ? daysInMonth(c.y, c.m) : c.d;
-        return {y: c.y, m: c.m, d, ambiguous: !!c.ambiguous, monthOnly: !!c.monthOnly};
-    };
-    return {issue: out(issue, false), expiry: out(expiry, true), guessed};
+/**
+ * A chosen date as returned to the caller.
+ *
+ * @param {object|null} c Candidate date.
+ * @param {boolean} endOfMonth Whether a month-only date means its last day (expiry) rather than its first (issue).
+ * @returns {object|null}
+ */
+function result(c, endOfMonth) {
+    if (!c) {
+        return null;
+    }
+    const d = c.monthOnly && endOfMonth ? daysInMonth(c.y, c.m) : c.d;
+    return {y: c.y, m: c.m, d, ambiguous: !!c.ambiguous, monthOnly: !!c.monthOnly};
+}
+
+/**
+ * Find the issue and expiration dates in a credential's text.
+ *
+ * @param {string} text Text read from the document (lines separated by newlines).
+ * @param {{dayFirst?: boolean}} options dayFirst: read 03/04/2025 as 3 April when the document gives no clue.
+ * @returns {{issue: object|null, expiry: object|null, guessed: boolean}}
+ *   Each date is {y, m, d, ambiguous, monthOnly}. guessed is true when a date was picked without a label.
+ */
+export function findCredentialDates(text, {dayFirst = false} = {}) {
+    const lines = String(text).split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim());
+    const candidates = collectCandidates(lines);
+    resolveNumeric(candidates, dayFirst);
+    // Labelling runs in line order: a range can mark the date before it as the issue date.
+    const usable = candidates.filter(c => labelCandidate(c, lines));
+    const {issue, expiry, guessed} = chooseDates(usable);
+    return {issue: result(issue, false), expiry: result(expiry, true), guessed};
 }
