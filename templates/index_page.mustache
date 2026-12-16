@@ -1,0 +1,53 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_documentcompliance/index_page
+
+    The course's activities of this module.
+
+    Context variables required for this template:
+    * hasrows - whether there are any activities
+    * rows - name, url and reporturl (null when the viewer can't see the report)
+
+    Example context (json):
+    {
+        "hasrows": true,
+        "rows": [{"name": "CPR certificate", "url": "https://example.com/mod/documentcompliance/view.php?id=5",
+            "reporturl": "https://example.com/mod/documentcompliance/report.php?id=5"}]
+    }
+}}
+{{#hasrows}}
+<table class="generaltable">
+    <thead>
+        <tr>
+            <th scope="col">{{#str}} name {{/str}}</th>
+            <th scope="col">{{#str}} actions, mod_documentcompliance {{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#rows}}
+        <tr>
+            <td><a href="{{url}}">{{name}}</a></td>
+            <td>{{#reporturl}}<a href="{{reporturl}}">{{#str}} report, mod_documentcompliance {{/str}}</a>{{/reporturl}}</td>
+        </tr>
+        {{/rows}}
+    </tbody>
+</table>
+{{/hasrows}}
+{{^hasrows}}
+<div class="alert alert-info">{{#str}} nothingtoshow, mod_documentcompliance {{/str}}</div>
+{{/hasrows}}

@@ -1,0 +1,167 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_documentcompliance/dashboard_page
+
+    The Document Compliance dashboard: filter, documents with bulk approval, then downloads.
+
+    Context variables required for this template:
+    * filter - action, courses (id, name, selected), activities (id, name, selected), students (id, name, selected),
+      statuses (value, label, checked), images (whether document images are shown)
+    * rows - documents: id, course, activity, activityurl, student, studenturl, picture (HTML rendered by core), requirement,
+      documentname (when it differs from the requirement), status, badge (classes), lastmodified, reviewurl,
+      selectable, selectlabel; one not submitted has no reviewurl;
+      preview - context for mod_documentcompliance/document_preview, when images are shown
+    * hasrows, canapprove
+    * totals - how many documents were found, one text per kind
+    * formurl, sesskey - for the approval form
+    * togglegroup - groups the select-all checkbox with the row checkboxes
+    * pagingbar - HTML rendered by core
+    * downloads - context for mod_documentcompliance/downloads, when there is anything to download
+
+    Example context (json):
+    {
+        "filter": {"action": "https://example.com/mod/documentcompliance/dashboard.php",
+            "courses": [{"id": 0, "name": "All courses", "selected": true}],
+            "activities": [{"id": 0, "name": "All activities", "selected": true}],
+            "statuses": [{"value": "submitted", "label": "Submitted", "checked": true}],
+            "students": [{"id": 0, "name": "All students", "selected": true}], "images": false},
+        "rows": [{"id": 3, "course": "EMT 101", "activity": "Licenses",
+            "activityurl": "https://example.com/mod/documentcompliance/view.php?id=2", "student": "Ann Lee",
+            "studenturl": "https://example.com/user/view.php?id=4&course=2", "picture": "", "requirement": "CPR",
+            "documentname": "CPR 2027", "status": "Submitted", "badge": "text-bg-info", "lastmodified": "1/03/27, 10:00",
+            "reviewurl": "https://example.com/mod/documentcompliance/view_document.php?id=3", "preview": null,
+            "selectable": true, "selectlabel": "Select Ann Lee: CPR"}],
+        "hasrows": true, "canapprove": true, "totals": ["Documents found: 1"],
+        "formurl": "https://example.com/mod/documentcompliance/dashboard.php", "sesskey": "abc",
+        "togglegroup": "mod-documentcompliance-dashboard", "pagingbar": "",
+        "downloads": {"action": "https://example.com/mod/documentcompliance/dashboard.php", "hidden": [],
+            "formats": [], "groupings": [], "hasfiles": false, "filesurl": "", "sesskey": "abc", "uniqid": "d1"}
+    }
+}}
+<div class="mod-documentcompliance-dashboard">
+    {{#filter}}
+    <form method="get" action="{{action}}" class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold" for="mod-documentcompliance-dashboard-course">{{#str}} filtercourse, mod_documentcompliance {{/str}}</label>
+                    <select class="form-select w-100" name="courseid" id="mod-documentcompliance-dashboard-course">
+                        {{#courses}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/courses}}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold" for="mod-documentcompliance-dashboard-activity">{{#str}} filteractivity, mod_documentcompliance {{/str}}</label>
+                    <select class="form-select w-100" name="activityid" id="mod-documentcompliance-dashboard-activity">
+                        {{#activities}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/activities}}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold" for="mod-documentcompliance-dashboard-student">{{#str}} filterbystudent, mod_documentcompliance {{/str}}</label>
+                    <select class="form-select w-100" name="studentid" id="mod-documentcompliance-dashboard-student">
+                        {{#students}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/students}}
+                    </select>
+                </div>
+            </div>
+            <fieldset class="d-flex flex-wrap align-items-center mb-2">
+                <legend class="fs-6 fw-bold me-3 mb-0 w-auto float-none p-0">{{#str}} filterbystatus, mod_documentcompliance {{/str}}</legend>
+                {{#statuses}}
+                <div class="form-check form-check-inline">
+                    <input type="checkbox" class="form-check-input" name="status[]" value="{{value}}"
+                        id="mod-documentcompliance-dashboard-status-{{value}}" {{#checked}}checked{{/checked}}>
+                    <label class="form-check-label" for="mod-documentcompliance-dashboard-status-{{value}}">{{label}}</label>
+                </div>
+                {{/statuses}}
+            </fieldset>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="form-check form-switch">
+                    <input type="checkbox" class="form-check-input" name="images" value="1" id="mod-documentcompliance-dashboard-images" {{#images}}checked{{/images}}>
+                    <label class="form-check-label" for="mod-documentcompliance-dashboard-images">{{#str}} includeimages, mod_documentcompliance {{/str}}</label>
+                </div>
+                <button type="submit" class="btn btn-primary">{{#str}} apply, mod_documentcompliance {{/str}}</button>
+            </div>
+        </div>
+    </form>
+    {{/filter}}
+
+    <p class="d-flex flex-wrap gap-2">{{#totals}}<span class="badge rounded-pill text-bg-light border fs-6 fw-normal">{{.}}</span>{{/totals}}</p>
+    {{#hasrows}}
+    <form method="post" action="{{formurl}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="approve">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mod-documentcompliance-dashboard-table">
+                <thead>
+                    <tr>
+                        <th scope="col">
+                            {{#canapprove}}
+                            <input type="checkbox" class="form-check-input" data-action="toggle" data-toggle="toggler"
+                                data-togglegroup="{{togglegroup}}" aria-label="{{#str}} selectall {{/str}}">
+                            {{/canapprove}}
+                        </th>
+                        <th scope="col">{{#str}} report_student, mod_documentcompliance {{/str}}</th>
+                        <th scope="col">{{#str}} report_activity, mod_documentcompliance {{/str}}</th>
+                        <th scope="col">{{#str}} requirement, mod_documentcompliance {{/str}}</th>
+                        <th scope="col">{{#str}} status, mod_documentcompliance {{/str}}</th>
+                        <th scope="col">{{#str}} lastmodified {{/str}}</th>
+                        <th scope="col" class="text-end">{{#str}} actions, mod_documentcompliance {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                    <tr>
+                        <td>
+                            {{#selectable}}
+                            <input type="checkbox" class="form-check-input" name="documentids[]" value="{{id}}"
+                                data-action="toggle" data-toggle="target" data-togglegroup="{{togglegroup}}"
+                                aria-label="{{selectlabel}}">
+                            {{/selectable}}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">{{{picture}}}<a href="{{studenturl}}">{{student}}</a></div>
+                        </td>
+                        <td>
+                            <a href="{{activityurl}}">{{activity}}</a>
+                            <div class="small text-muted">{{course}}</div>
+                        </td>
+                        <td>
+                            {{requirement}}
+                            {{#documentname}}<div class="small text-muted">{{documentname}}</div>{{/documentname}}
+                        </td>
+                        <td><span class="badge rounded-pill {{badge}}">{{status}}</span></td>
+                        <td class="text-nowrap">{{lastmodified}}</td>
+                        <td class="text-end">
+                            {{#reviewurl}}<a class="btn btn-sm btn-outline-primary" href="{{reviewurl}}">{{#str}} review, mod_documentcompliance {{/str}}</a>{{/reviewurl}}
+                        </td>
+                    </tr>
+                    {{#preview}}{{> mod_documentcompliance/document_preview }}{{/preview}}
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        {{#canapprove}}
+        <button type="submit" class="btn btn-primary my-3">{{#str}} approveselected, mod_documentcompliance {{/str}}</button>
+        {{/canapprove}}
+    </form>
+    {{/hasrows}}
+    {{^hasrows}}
+    <p class="card card-body text-center text-muted py-5">{{#str}} nodocuments, mod_documentcompliance {{/str}}</p>
+    {{/hasrows}}
+    {{{pagingbar}}}
+
+    {{#downloads}}{{> mod_documentcompliance/downloads }}{{/downloads}}
+</div>

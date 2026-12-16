@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="mod/documentcompliance/db" VERSION="2026121411" COMMENT="XMLDB file for Moodle mod_documentcompliance">
+  <TABLES>
+    <TABLE NAME="documentcompliance" COMMENT="Main Document Compliance activity table">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="course" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Course id"/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Activity name"/>
+        <FIELD NAME="intro" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Activity introduction"/>
+        <FIELD NAME="introformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Intro format"/>
+        <FIELD NAME="requiresignoff" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether document requires signoff"/>
+        <FIELD NAME="completiononapproval" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Activity completes automatically when a teacher approves a submission"/>
+        <FIELD NAME="signoffverbiage" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Custom signoff verbiage"/>
+        <FIELD NAME="notifyexpiry" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Warn the owner when a document is expiring"/>
+        <FIELD NAME="notifyexpirytime" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="2592000" SEQUENCE="false" COMMENT="Seconds before expiry to notify"/>
+        <FIELD NAME="notifyexpirysubject" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Custom expiry notification subject"/>
+        <FIELD NAME="notifyexpirymsg" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Custom expiry notification message template"/>
+        <FIELD NAME="notifyexpired" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Notify the owner when a document has expired"/>
+        <FIELD NAME="notifyexpiredsubject" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Custom expired notification subject"/>
+        <FIELD NAME="notifyexpiredmsg" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Custom expired notification message template"/>
+        <FIELD NAME="notifysubmission" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Notify on submission"/>
+        <FIELD NAME="notifysubmissionsubject" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Custom submission notification subject"/>
+        <FIELD NAME="notifysubmissionmsg" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Custom submission notification message template"/>
+        <FIELD NAME="notifyrejection" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Notify on rejection"/>
+        <FIELD NAME="notifyapprovedsubject" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Custom approval notification subject"/>
+        <FIELD NAME="notifyapprovedmsg" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Custom approval notification message template"/>
+        <FIELD NAME="notifyrejectedsubject" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Custom rejection notification subject"/>
+        <FIELD NAME="notifyrejectedmsg" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Custom rejection notification message template"/>
+        <FIELD NAME="coursecompleterenew" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Mark incomplete on renewal"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="course_fk" TYPE="foreign" FIELDS="course" REFTABLE="course" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="notifyexpiry_idx" UNIQUE="false" FIELDS="notifyexpiry"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="documentcompliance_items" COMMENT="The documents that make up an activity's document set">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="documentcompliance" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Activity id"/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Name of the required document, e.g. CPR"/>
+        <FIELD NAME="acceptednames" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Newline-separated names the student chooses from; empty means the document is named after the item"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Display order within the set"/>
+        <FIELD NAME="required" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Whether the document is needed to complete the activity"/>
+        <FIELD NAME="documentidrequired" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether a document identity number is required"/>
+        <FIELD NAME="validityperiod" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="How long the document is valid after its issue date, in validityunit units (0 = no limit)"/>
+        <FIELD NAME="validityunit" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="years" SEQUENCE="false" COMMENT="Unit for validityperiod: days, months or years"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="documentcompliance_fk" TYPE="foreign" FIELDS="documentcompliance" REFTABLE="documentcompliance" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="documentcompliance_sortorder_idx" UNIQUE="false" FIELDS="documentcompliance,sortorder"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="documentcompliance_documents" COMMENT="Submitted documents">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="uniqueid" TYPE="char" LENGTH="36" NOTNULL="true" SEQUENCE="false" COMMENT="Unique identifier for this document record"/>
+        <FIELD NAME="documentcompliance" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Activity id"/>
+        <FIELD NAME="itemid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Document set item this document is for"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="User id"/>
+        <FIELD NAME="documentname" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="documentid" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Document Identity Number"/>
+        <FIELD NAME="issuedate" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="expirationdate" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="documentfile" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="File id of uploaded document"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, submitted, approved, rejected, expired"/>
+        <FIELD NAME="signoffdecision" TYPE="int" LENGTH="1" NOTNULL="false" SEQUENCE="false" COMMENT="Teacher signoff decision"/>
+        <FIELD NAME="signoffcomment" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Teacher rejection comment"/>
+        <FIELD NAME="signoffuserid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Teacher who signed off"/>
+        <FIELD NAME="signofftime" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Time of signoff"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="documentcompliance_fk" TYPE="foreign" FIELDS="documentcompliance" REFTABLE="documentcompliance" REFFIELDS="id"/>
+        <KEY NAME="item_fk" TYPE="foreign" FIELDS="itemid" REFTABLE="documentcompliance_items" REFFIELDS="id"/>
+        <KEY NAME="user_fk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="signoffuser_fk" TYPE="foreign" FIELDS="signoffuserid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="uniqueid_idx" UNIQUE="true" FIELDS="uniqueid"/>
+        <INDEX NAME="status_idx" UNIQUE="false" FIELDS="status"/>
+        <INDEX NAME="documentcompliance_status_expiry_idx" UNIQUE="false" FIELDS="documentcompliance,status,expirationdate"/>
+        <INDEX NAME="documentcompliance_userid_status_idx" UNIQUE="false" FIELDS="documentcompliance,userid,status"/>
+        <INDEX NAME="userid_timemodified_idx" UNIQUE="false" FIELDS="userid,timemodified"/>
+        <INDEX NAME="documentcompliance_timecreated_idx" UNIQUE="false" FIELDS="documentcompliance,timecreated"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="documentcompliance_notifications" COMMENT="Notification history">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="documentcompliance" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="documentid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="notificationtype" TYPE="char" LENGTH="50" NOTNULL="true" SEQUENCE="false" COMMENT="submission, approved, rejected, expiry or expired"/>
+        <FIELD NAME="notificationtime" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Time this notification is scheduled or sent (for expiry notifications)"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="documentcompliance_fk" TYPE="foreign" FIELDS="documentcompliance" REFTABLE="documentcompliance" REFFIELDS="id"/>
+        <KEY NAME="document_fk" TYPE="foreign" FIELDS="documentid" REFTABLE="documentcompliance_documents" REFFIELDS="id"/>
+        <KEY NAME="user_fk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="document_notif_idx" UNIQUE="false" FIELDS="documentid,notificationtype"/>
+        <INDEX NAME="notificationtype_idx" UNIQUE="false" FIELDS="notificationtype"/>
+      </INDEXES>
+    </TABLE>
+  </TABLES>
+</XMLDB>

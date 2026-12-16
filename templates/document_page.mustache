@@ -1,0 +1,108 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_documentcompliance/document_page
+
+    One document: its file, details, sign-off and the forms the viewer may use.
+
+    Context variables required for this template:
+    * files - url, downloadurl, filename, isimage, ispdf, canopen (the browser can show it); the mod_documentcompliance/pdfviewer
+      module fills in the PDFs
+    * details - label, value
+    * correctionform - rendered correction form (Moodle form HTML), reviewers only
+    * decision - recorded decision rows: label, value
+    * pending - whether an approval is being finalized
+    * decisionform - rendered decision form (Moodle form HTML), reviewers only
+    * decisionhint - what a decision means for this document
+    * deleteurl - delete link, when allowed
+    * backurl - link back to the activity
+
+    Example context (json):
+    {
+        "files": [{"url": "https://example.com/pluginfile.php/1/mod_documentcompliance/document/1/cert.png",
+            "downloadurl": "https://example.com/pluginfile.php/1/mod_documentcompliance/document/1/cert.png?forcedownload=1",
+            "filename": "cert.png", "isimage": true, "ispdf": false, "canopen": true}],
+        "details": [{"label": "Document name", "value": "First aid certificate"}],
+        "correctionform": null,
+        "decision": [{"label": "Decision", "value": "Approved"}],
+        "pending": false,
+        "decisionform": null,
+        "decisionhint": null,
+        "deleteurl": null,
+        "backurl": "https://example.com/mod/documentcompliance/view.php?id=5"
+    }
+}}
+<div class="mod-documentcompliance-document">
+    {{#files.0}}
+    <section class="mod-documentcompliance-document-files mb-4">
+        <h3>{{#str}} document, mod_documentcompliance {{/str}}</h3>
+        {{#files}}
+        <div class="mb-3">
+            {{#isimage}}<img src="{{url}}" alt="{{filename}}" class="mod-documentcompliance-image mb-2">{{/isimage}}
+            {{#ispdf}}<div class="mb-2" data-region="mod_documentcompliance-pdf" data-url="{{url}}" data-filename="{{filename}}"
+                role="region" aria-label="{{filename}}"></div>{{/ispdf}}
+            <div class="d-flex flex-wrap gap-2">
+                {{#canopen}}<a class="btn btn-secondary" href="{{url}}" target="_blank" rel="noopener">{{#str}} openfullsize, mod_documentcompliance {{/str}}</a>{{/canopen}}
+                <a class="btn btn-link text-break" href="{{downloadurl}}">{{#str}} downloadfile, mod_documentcompliance, {{filename}} {{/str}}</a>
+            </div>
+        </div>
+        {{/files}}
+    </section>
+    {{/files.0}}
+    <div class="mod-documentcompliance-document-side">
+        <section class="mb-4">
+            <h3>{{#str}} documentdetails, mod_documentcompliance {{/str}}</h3>
+            <table class="generaltable">
+                <tbody>
+                    {{#details}}
+                    <tr><th scope="row">{{label}}</th><td>{{value}}</td></tr>
+                    {{/details}}
+                </tbody>
+            </table>
+            {{#correctionform}}
+            <h4>{{#str}} correctdetails, mod_documentcompliance {{/str}}</h4>
+            {{{correctionform}}}
+            {{/correctionform}}
+        </section>
+        {{#decision.0}}
+        <section class="mb-4">
+            <h3>{{#str}} signoffinfo, mod_documentcompliance {{/str}}</h3>
+            <table class="generaltable">
+                <tbody>
+                    {{#decision}}
+                    <tr><th scope="row">{{label}}</th><td>{{value}}</td></tr>
+                    {{/decision}}
+                </tbody>
+            </table>
+        </section>
+        {{/decision.0}}
+        {{#pending}}
+        <div class="alert alert-info">{{#str}} approvalpending, mod_documentcompliance {{/str}}</div>
+        {{/pending}}
+        {{#decisionform}}
+        <section class="mb-4">
+            <h3>{{#str}} signoffdecision, mod_documentcompliance {{/str}}</h3>
+            <div class="alert alert-info">{{decisionhint}}</div>
+            {{{decisionform}}}
+        </section>
+        {{/decisionform}}
+        <div class="d-flex gap-2">
+            {{#deleteurl}}<a class="btn btn-danger" href="{{deleteurl}}">{{#str}} deletedocument, mod_documentcompliance {{/str}}</a>{{/deleteurl}}
+            <a class="btn btn-secondary" href="{{backurl}}">{{#str}} back {{/str}}</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,80 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_documentcompliance/documents_table
+
+    A list of documents with the actions the viewer may take.
+
+    Context variables required for this template:
+    * everyone - whether to show the reference and owner columns
+    * hasrows - whether there are any documents
+    * rows - documents: reference, owner, requirement, documentname, status, rejected, issuedate, expirationdate, actions (url, label)
+
+    Example context (json):
+    {
+        "everyone": true,
+        "hasrows": true,
+        "rows": [{
+            "reference": "1b2c3d4e", "owner": "Sam Student", "requirement": "First aid", "documentname": "First aid certificate",
+            "status": "Rejected", "rejected": true, "issuedate": "1 March 2025", "expirationdate": "1 March 2027",
+            "actions": [{"url": "https://example.com/mod/documentcompliance/view_document.php?id=1", "label": "View"}]
+        }]
+    }
+}}
+{{#hasrows}}
+<div class="table-responsive">
+    <table class="generaltable mod-documentcompliance-documents">
+        <thead>
+            <tr>
+                {{#everyone}}
+                <th scope="col">{{#str}} documentuniqueref, mod_documentcompliance {{/str}}</th>
+                <th scope="col">{{#str}} student, mod_documentcompliance {{/str}}</th>
+                {{/everyone}}
+                <th scope="col">{{#str}} requirement, mod_documentcompliance {{/str}}</th>
+                <th scope="col">{{#str}} documentname, mod_documentcompliance {{/str}}</th>
+                <th scope="col">{{#str}} status, mod_documentcompliance {{/str}}</th>
+                <th scope="col">{{#str}} issuedate, mod_documentcompliance {{/str}}</th>
+                <th scope="col">{{#str}} expirationdate, mod_documentcompliance {{/str}}</th>
+                <th scope="col">{{#str}} actions, mod_documentcompliance {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#rows}}
+            <tr>
+                {{#everyone}}
+                <td>{{reference}}</td>
+                <td>{{owner}}</td>
+                {{/everyone}}
+                <td>{{requirement}}</td>
+                <td>{{documentname}}</td>
+                <td>{{#rejected}}<strong>{{status}}</strong>{{/rejected}}{{^rejected}}{{status}}{{/rejected}}</td>
+                <td>{{issuedate}}</td>
+                <td>{{expirationdate}}</td>
+                <td>
+                    {{#actions}}
+                    <a href="{{url}}" class="me-2">{{label}}</a>
+                    {{/actions}}
+                </td>
+            </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+</div>
+{{/hasrows}}
+{{^hasrows}}
+<div class="alert alert-info">{{#str}} nodocuments, mod_documentcompliance {{/str}}</div>
+{{/hasrows}}

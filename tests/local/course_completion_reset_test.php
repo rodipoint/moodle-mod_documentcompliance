@@ -1,0 +1,74 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace mod_documentcompliance\local;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+
+/**
+ * Tests for resetting a user's course completion.
+ *
+ * @package    mod_documentcompliance
+ * @copyright  2026 Rodi Point Solutions LLC
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[CoversClass(course_completion_reset::class)]
+final class course_completion_reset_test extends \advanced_testcase {
+    /**
+     * Only the given user's completion in the given course is removed.
+     */
+    public function test_reset(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['enablecompletion' => 1]);
+        $othercourse = $generator->create_course(['enablecompletion' => 1]);
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $otherpage = $generator->create_module('page', ['course' => $othercourse->id]);
+        $user = $generator->create_user();
+        $bystander = $generator->create_user();
+
+        foreach ([$user, $bystander] as $who) {
+            foreach ([[$course, $page], [$othercourse, $otherpage]] as [$c, $cm]) {
+                $DB->insert_record('course_modules_completion', (object) [
+                    'coursemoduleid' => $cm->cmid,
+                    'userid' => $who->id,
+                    'completionstate' => COMPLETION_COMPLETE,
+                    'timemodified' => 1,
+                ]);
+                $DB->insert_record('course_completions', (object) ['userid' => $who->id, 'course' => $c->id, 'timecompleted' => 1]);
+                $DB->insert_record('course_completion_crit_compl', (object) [
+                    'userid' => $who->id,
+                    'course' => $c->id,
+                    'criteriaid' => 1,
+                    'timecompleted' => 1,
+                ]);
+            }
+        }
+
+        (new course_completion_reset((int) $course->id))->reset((int) $user->id);
+
+        $mine = ['userid' => $user->id, 'coursemoduleid' => $page->cmid];
+        $this->assertFalse($DB->record_exists('course_modules_completion', $mine));
+        $this->assertFalse($DB->record_exists('course_completions', ['userid' => $user->id, 'course' => $course->id]));
+        $this->assertFalse($DB->record_exists('course_completion_crit_compl', ['userid' => $user->id, 'course' => $course->id]));
+        $elsewhere = ['userid' => $user->id, 'coursemoduleid' => $otherpage->cmid];
+        $this->assertTrue($DB->record_exists('course_modules_completion', $elsewhere));
+        $this->assertTrue($DB->record_exists('course_completions', ['userid' => $user->id, 'course' => $othercourse->id]));
+        $this->assertSame(3, $DB->count_records('course_modules_completion'));
+        $this->assertSame(2, $DB->count_records('course_completions', ['userid' => $bystander->id]));
+    }
+}

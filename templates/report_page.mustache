@@ -1,0 +1,80 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_documentcompliance/report_page
+
+    The activity report: filter, downloads and the table of documents.
+
+    Context variables required for this template:
+    * filter - context for mod_documentcompliance/status_filter
+    * columns - column headings
+    * rows - url (document page, unless not submitted), cells (text and badge classes, in column order) and preview (context for
+      mod_documentcompliance/document_preview, when images are shown)
+    * hasrows - whether there are any rows
+    * count, missingcount - how many documents were found, and how many not submitted
+    * pagingbar - HTML rendered by core
+    * downloads - context for mod_documentcompliance/downloads, when there is anything to download
+
+    Example context (json):
+    {
+        "filter": {"action": "https://example.com/mod/documentcompliance/report.php", "hidden": [], "statuses": [], "students": [],
+            "uniqid": "f1"},
+        "columns": ["Student", "Status"],
+        "rows": [{"url": "https://example.com/mod/documentcompliance/view_document.php?id=1", 
+            "cells": [{"text": "Sam Student", "badge": null}, {"text": "Approved", "badge": "text-bg-success"}],
+            "preview": null}],
+        "hasrows": true,
+        "count": 1,
+        "missingcount": 0,
+        "pagingbar": "",
+        "downloads": {"action": "https://example.com/mod/documentcompliance/report.php", "hidden": [],
+            "formats": [], "groupings": [], "hasfiles": false, "filesurl": "", "sesskey": "abc", "uniqid": "d1"}
+    }
+}}
+<div class="mod-documentcompliance-report">
+    {{#filter}}{{> mod_documentcompliance/status_filter }}{{/filter}}
+    {{#hasrows}}
+    <p class="d-flex flex-wrap gap-2">
+        <span class="badge rounded-pill text-bg-light border fs-6 fw-normal">{{#str}} recordscount, mod_documentcompliance, {{count}} {{/str}}</span>
+        {{#missingcount}}<span class="badge rounded-pill text-bg-light border fs-6 fw-normal">{{#str}} reportmissingcount, mod_documentcompliance, {{missingcount}} {{/str}}</span>{{/missingcount}}
+    </p>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    {{#columns}}<th scope="col">{{.}}</th>{{/columns}}
+                    <th scope="col">{{#str}} actions, mod_documentcompliance {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                <tr>
+                    {{#cells}}<td>{{#badge}}<span class="badge rounded-pill {{badge}}">{{text}}</span>{{/badge}}{{^badge}}{{text}}{{/badge}}</td>{{/cells}}
+                    <td>{{#url}}<a class="btn btn-sm btn-outline-primary" href="{{url}}">{{#str}} view, mod_documentcompliance {{/str}}</a>{{/url}}</td>
+                </tr>
+                {{#preview}}{{> mod_documentcompliance/document_preview }}{{/preview}}
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    {{{pagingbar}}}
+    {{/hasrows}}
+    {{^hasrows}}
+    <p class="card card-body text-center text-muted py-5">{{#str}} nodocuments, mod_documentcompliance {{/str}}</p>
+    {{/hasrows}}
+    {{#downloads}}{{> mod_documentcompliance/downloads }}{{/downloads}}
+</div>

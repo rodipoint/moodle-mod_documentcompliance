@@ -1,0 +1,92 @@
+/* Date fields filled in automatically from an uploaded certificate (js/autodetect.js). */
+.path-mod-documentcompliance .documentcompliance-autofilled select {
+    outline: 2px solid var(--bs-info, #008196);
+    outline-offset: 1px;
+}
+
+/* View document: the file beside its details when both fit, above them when not. Wrapping depends on the space
+   actually left by the drawers, so there are no breakpoints to keep in step with the theme. */
+.path-mod-documentcompliance .mod-documentcompliance-document {
+    --mod-documentcompliance-viewer-height: max(20rem, calc(100vh - 12rem));
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 2rem;
+}
+
+.path-mod-documentcompliance .mod-documentcompliance-document-files {
+    flex: 3 1 34rem;
+    min-width: 0;
+}
+
+.path-mod-documentcompliance .mod-documentcompliance-document-side {
+    flex: 1 1 22rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.path-mod-documentcompliance .mod-documentcompliance-image {
+    display: block;
+    max-width: 100%;
+    max-height: var(--mod-documentcompliance-viewer-height);
+}
+
+.path-mod-documentcompliance .mod-documentcompliance-pdf-frame {
+    display: block;
+    width: 100%;
+    height: var(--mod-documentcompliance-viewer-height);
+    border: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+/* Pages drawn on touch devices scroll in their own area, leaving room around it to scroll past to the details. */
+.path-mod-documentcompliance .mod-documentcompliance-pdf-pages {
+    max-height: var(--mod-documentcompliance-viewer-height);
+    overflow-y: auto;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    background: var(--bs-secondary-bg, #e9ecef);
+}
+
+.path-mod-documentcompliance .mod-documentcompliance-pdf-page {
+    display: block;
+    width: 100%;
+    background: #fff;
+}
+
+.path-mod-documentcompliance .mod-documentcompliance-pdf-page + .mod-documentcompliance-pdf-page {
+    margin-top: 0.5rem;
+}
+
+/* The details column is too narrow for form labels beside their fields. */
+.path-mod-documentcompliance .mod-documentcompliance-document-side .mform .fitem > [class*="col-md-"] {
+    flex: 0 0 100%;
+    max-width: 100%;
+}
+
+/* The row under a document in a table, showing it whole. Its height is also in amd/src/pdfviewer.js. */
+.path-mod-documentcompliance .mod-documentcompliance-preview img,
+.path-mod-documentcompliance .mod-documentcompliance-preview canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 384px;
+    height: auto;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+/* On a phone the table is wider than the screen and scrolls sideways; the image stays in view. */
+.path-mod-documentcompliance .mod-documentcompliance-preview a {
+    display: inline-block;
+    max-width: calc(100vw - 4rem);
+    position: sticky;
+    left: 0.75rem;
+}
+
+/* The first time a document is shown its size isn't known, so hold about the space it will need. */
+.path-mod-documentcompliance .mod-documentcompliance-preview img:not([width], .mod-documentcompliance-loaded) {
+    min-width: 12rem;
+    min-height: 384px;
+}
+
+/* Hold some space until a PDF is drawn, so that the rows below don't all count as visible. */
+.path-mod-documentcompliance .mod-documentcompliance-preview [data-region]:empty {
+    min-width: 12rem;
+    min-height: 12rem;
+}

@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>thirdparty/pdfjs</location>
+    <name>PDF.js</name>
+    <description>Reads text from uploaded PDF documents and shows them on touch devices, in the browser (legacy build, pdf.min.js and pdf.worker.min.js only).</description>
+    <license>Apache</license>
+    <licenseversion>2.0</licenseversion>
+    <version>4.10.38</version>
+    <repository>https://github.com/mozilla/pdf.js</repository>
+    <copyrights>
+      <copyright>Mozilla Foundation</copyright>
+    </copyrights>
+  </library>
+  <library>
+    <location>thirdparty/tesseract</location>
+    <name>Tesseract.js</name>
+    <description>OCR for uploaded document images, run in the browser. Includes tesseract.js 5.1.1 (ESM build and worker), tesseract.js-core 5.1.1 (LSTM builds only) and English trained data from @tesseract.js-data/eng 1.0.0 (4.0.0_best_int).</description>
+    <license>Apache</license>
+    <licenseversion>2.0</licenseversion>
+    <version>5.1.1</version>
+    <repository>https://github.com/naptha/tesseract.js</repository>
+    <copyrights>
+      <copyright>Project Naptha and tesseract.js contributors</copyright>
+    </copyrights>
+  </library>
+</libraries>
