@@ -29,7 +29,8 @@ defined('MOODLE_INTERNAL') || die();
  *
  * @package    mod_documentcompliance
  */
-return new class extends \core\test\phpunit\coverage_info {
+// Moodle 5.1 only has the old class name; 5.2 renamed it to \core\test\phpunit\coverage_info and kept this one as an alias.
+return new class extends \phpunit_coverage_info {
     /** @var array Folders to include. */
     protected $includelistfolders = ['backup/moodle2', 'classes'];
 
