@@ -78,9 +78,11 @@ final class forms_test extends \advanced_testcase {
      * Valid submitted values with a file in the student's draft area.
      *
      * @param array $overrides Values to change.
+     * @param string $filename Name of the uploaded file.
+     * @param string $content Content of the uploaded file.
      * @return array
      */
-    private function valid_data(array $overrides = []): array {
+    private function valid_data(array $overrides = [], string $filename = 'scan.pdf', string $content = '%PDF-1.7 scan'): array {
         $draftid = file_get_unused_draft_itemid();
         get_file_storage()->create_file_from_string([
             'contextid' => \context_user::instance($this->student->id)->id,
@@ -88,8 +90,8 @@ final class forms_test extends \advanced_testcase {
             'filearea' => 'draft',
             'itemid' => $draftid,
             'filepath' => '/',
-            'filename' => 'scan.pdf',
-        ], 'scan');
+            'filename' => $filename,
+        ], $content);
         return $overrides + [
             'documentname' => 'CPR',
             'documentid' => 'X1',
@@ -191,6 +193,26 @@ final class forms_test extends \advanced_testcase {
         // One year is longer than the six-month validity period.
         $errors = $form->validation($this->valid_data(), []);
         $this->assertStringContainsString('6 months', $errors['expirationdate']);
+    }
+
+    /**
+     * A file whose content doesn't match its name is refused with its own message.
+     */
+    public function test_validation_file_content(): void {
+        $form = $this->document_form(['requiresignoff' => 0]);
+        $invalid = get_string('documentfileinvalid', 'mod_documentcompliance');
+
+        $errors = $form->validation($this->valid_data([], 'scan.pdf', 'not a pdf'), []);
+        $this->assertSame($invalid, $errors['documentfile']);
+        $errors = $form->validation($this->valid_data([], 'card.png', 'not a png'), []);
+        $this->assertSame($invalid, $errors['documentfile']);
+
+        ob_start();
+        imagepng(imagecreatetruecolor(4, 3));
+        $png = ob_get_clean();
+        $this->assertArrayNotHasKey('documentfile', $form->validation($this->valid_data([], 'card.png', $png), []));
+        // Word processor files aren't shown in the browser, so they aren't checked.
+        $this->assertArrayNotHasKey('documentfile', $form->validation($this->valid_data([], 'card.docx', 'anything'), []));
     }
 
     /**

@@ -34,7 +34,8 @@ This repository holds one plugin, and its root is the plugin directory.
   validity period and ID-number rule, and can offer a list of accepted names (e.g. "Standard check" or
   "Enhanced check").
 - Learners see a checklist of the set with the status of each document, and upload each one separately,
-  as a draft or for review.
+  as a draft or for review. A PDF or image is refused unless its content really is one (a PDF must start with
+  `%PDF-`, and an image must be readable), so a renamed or damaged file is caught before a reviewer opens it.
 - Reviewers approve or reject each document separately; a rejection needs a reason, and the learner can correct and
   resubmit. Reviewers can also correct a document's details, or upload a document on a learner's behalf (approved on
   upload).

@@ -32,6 +32,7 @@ use html_writer;
 use mod_documentcompliance\local\document_manager;
 use mod_documentcompliance\local\document_set;
 use mod_documentcompliance\local\pdfjs;
+use mod_documentcompliance\local\uploaded_file_check;
 use mod_documentcompliance\local\validity;
 use moodle_url;
 use stdClass;
@@ -168,11 +169,36 @@ class document_form extends \moodleform {
     public function validation($data, $files): array {
         $item = $this->_customdata['item'];
         $errors = parent::validation($data, $files) + $this->validate_details($item, $data) + $this->validate_owner($data);
-        $draftfiles = file_get_drafarea_files((int) ($data['documentfile'] ?? 0));
-        if (empty($draftfiles->list)) {
-            $errors['documentfile'] = get_string('documentfilerequired', 'mod_documentcompliance');
-        }
+        $errors += $this->validate_file((int) ($data['documentfile'] ?? 0));
         return $errors + $this->validate_expiry($item, $data);
+    }
+
+    /**
+     * Check a file was uploaded, and that a PDF or image really is one.
+     *
+     * @param int $draftitemid The file picker's draft area.
+     * @return array Field name => error message.
+     */
+    private function validate_file(int $draftitemid): array {
+        global $USER;
+        $files = get_file_storage()->get_area_files(
+            \context_user::instance($USER->id)->id,
+            'user',
+            'draft',
+            $draftitemid,
+            'id',
+            false
+        );
+        if (!$files) {
+            return ['documentfile' => get_string('documentfilerequired', 'mod_documentcompliance')];
+        }
+        // Refuse it now, while the uploader can pick another file, rather than leave the reviewer one that won't open.
+        foreach ($files as $file) {
+            if (!uploaded_file_check::is_genuine($file)) {
+                return ['documentfile' => get_string('documentfileinvalid', 'mod_documentcompliance')];
+            }
+        }
+        return [];
     }
 
     /**

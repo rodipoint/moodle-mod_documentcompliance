@@ -38,6 +38,17 @@ Feature: Students submit credentials and reviewers decide on them
     And I should see "Submitted" in the "First aid" "table_row"
     And "Upload" "link" should not exist in the "First aid" "table_row"
 
+  @javascript
+  Scenario: A file that isn't really a PDF is refused
+    Given I am on the "Licenses" "documentcompliance activity" page logged in as "student1"
+    When I click on "Upload" "link" in the "First aid" "table_row"
+    And I upload "mod/documentcompliance/tests/fixtures/not-a-pdf.pdf" file to "File to upload" filemanager
+    And I set the field "This document never expires" to "1"
+    And I press "Submit document"
+    Then I should see "This file can't be opened as a PDF or image."
+    And I am on the "Licenses" "documentcompliance activity" page
+    And I should see "Not submitted" in the "First aid" "table_row"
+
   Scenario: A rejection needs a reason, which the student then sees
     Given the following "mod_documentcompliance > documents" exist:
       | activity | user     | documentname | status    |

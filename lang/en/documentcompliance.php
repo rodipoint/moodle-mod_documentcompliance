@@ -140,6 +140,7 @@ $string['documentcompliance:viewreport'] = 'View Document Compliance reports';
 $string['documentdeleted'] = 'Document deleted.';
 $string['documentdetails'] = 'Document details';
 $string['documentfile'] = 'File to upload';
+$string['documentfileinvalid'] = 'This file can\'t be opened as a PDF or image. It may be damaged, or be another kind of file renamed. Check that it opens on your device, then upload it again.';
 $string['documentfilerequired'] = 'Upload a file for this document.';
 $string['documentid'] = 'Document ID';
 $string['documentidrequired'] = 'Document identity number required';
