@@ -84,6 +84,11 @@ jobs:
           sudo locale-gen en_AU.UTF-8
           echo "NVM_DIR=$HOME/.nvm" >> $GITHUB_ENV
 
+      # Ghostscript draws PDF pages on the server (classes/local/document_image.php). Without it the PDF test is skipped.
+      # Moodle's default $CFG->pathtogs, /usr/bin/gs, is where Ubuntu installs it.
+      - name: Install Ghostscript
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ghostscript
+
       - name: Install moodle-plugin-ci
         run: moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1
         env:
