@@ -90,3 +90,8 @@
     min-width: 12rem;
     min-height: 12rem;
 }
+
+/* Activity page: a slim bar for the student's progress through the required documents. */
+.path-mod-documentcompliance .mod-documentcompliance-progress {
+    height: .5rem;
+}

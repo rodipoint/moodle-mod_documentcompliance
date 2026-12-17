@@ -28,7 +28,7 @@
 
     Example context (json):
     {
-        "checklist": {"rows": [{"name": "CPR", "required": true, "status": "Not submitted", "done": false,
+        "checklist": {"summary": null, "rows": [{"name": "CPR", "required": true, "status": "Not submitted", "badge": "", "done": false,
             "expirationdate": "", "actions": []}]},
         "hasuploadlinks": true,
         "uploadlinks": [{"name": "CPR", "url": "https://example.com/mod/documentcompliance/add_document.php?id=5&itemid=2"}],
@@ -39,30 +39,39 @@
 }}
 <div class="mod-documentcompliance-view">
     {{#checklist}}
-    <section class="mb-4">
-        <h3>{{#str}} yourdocuments, mod_documentcompliance {{/str}}</h3>
-        {{> mod_documentcompliance/set_checklist }}
+    <section class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title h5 mb-3">{{#str}} yourdocuments, mod_documentcompliance {{/str}}</h3>
+            {{> mod_documentcompliance/set_checklist }}
+        </div>
     </section>
     {{/checklist}}
     {{#hasuploadlinks}}
-    <section class="mb-4">
-        <h4>{{#str}} uploadforstudent, mod_documentcompliance {{/str}}</h4>
-        {{#uploadlinks}}
-        <a class="btn btn-secondary me-2 mb-2" href="{{url}}">{{name}}</a>
-        {{/uploadlinks}}
+    <section class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title h5 mb-3">{{#str}} uploadforstudent, mod_documentcompliance {{/str}}</h3>
+            {{#uploadlinks}}
+            <a class="btn btn-outline-primary me-2 mb-2" href="{{url}}">{{name}}</a>
+            {{/uploadlinks}}
+        </div>
     </section>
     {{/hasuploadlinks}}
     {{#mydocuments}}
-    <section class="mb-4">
-        <h4>{{#str}} mysubmissions, mod_documentcompliance {{/str}}</h4>
-        {{> mod_documentcompliance/documents_table }}
+    <section class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title h5 mb-1">{{#str}} mysubmissions, mod_documentcompliance {{/str}}</h3>
+            <p class="text-muted">{{#str}} mysubmissions_desc, mod_documentcompliance {{/str}}</p>
+            {{> mod_documentcompliance/documents_table }}
+        </div>
     </section>
     {{/mydocuments}}
     {{#alldocuments}}
-    <section class="mb-4">
-        <h3>{{#str}} allstudentsubmissions, mod_documentcompliance {{/str}}</h3>
-        {{#filter}}{{> mod_documentcompliance/status_filter }}{{/filter}}
-        {{> mod_documentcompliance/documents_table }}
+    <section class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title h5 mb-3">{{#str}} allstudentsubmissions, mod_documentcompliance {{/str}}</h3>
+            {{#filter}}{{> mod_documentcompliance/status_filter }}{{/filter}}
+            {{> mod_documentcompliance/documents_table }}
+        </div>
     </section>
     {{/alldocuments}}
 </div>

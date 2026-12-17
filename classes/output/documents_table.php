@@ -26,7 +26,6 @@ namespace mod_documentcompliance\output;
 
 use mod_documentcompliance\local\document_state;
 use mod_documentcompliance\local\permissions;
-use mod_documentcompliance\local\status;
 use moodle_url;
 use renderer_base;
 use stdClass;
@@ -77,13 +76,14 @@ class documents_table implements \renderable, \templatable {
         $rows = [];
         foreach ($this->documents as $document) {
             $owner = $this->owners[$document->userid] ?? null;
+            $state = document_state::for_document($document);
             $rows[] = [
                 'reference' => \core_text::substr((string) $document->uniqueid, 0, self::REFERENCE_LENGTH),
                 'owner' => $owner ? fullname($owner) : '',
                 'requirement' => $this->requirement($document),
                 'documentname' => $document->documentname,
-                'status' => document_state::label(document_state::for_document($document)),
-                'rejected' => $document->status === status::REJECTED,
+                'status' => document_state::label($state),
+                'badge' => status_badge::classes($state),
                 'issuedate' => $document->issuedate ? userdate($document->issuedate, $dateformat) : '-',
                 'expirationdate' => $document->expirationdate ? userdate($document->expirationdate, $dateformat) : '-',
                 'actions' => $this->actions($document),
@@ -100,7 +100,7 @@ class documents_table implements \renderable, \templatable {
      * Links for the actions the viewer may take on a document.
      *
      * @param stdClass $document Document record.
-     * @return array[] Each with url and label.
+     * @return array[] Each with url and label, and danger for one that deletes.
      */
     private function actions(stdClass $document): array {
         $actions = [[
@@ -118,6 +118,7 @@ class documents_table implements \renderable, \templatable {
             $actions[] = [
                 'url' => (new moodle_url('/mod/documentcompliance/delete_document.php', ['id' => $document->id]))->out(false),
                 'label' => get_string('delete'),
+                'danger' => true,
             ];
         }
         return $actions;

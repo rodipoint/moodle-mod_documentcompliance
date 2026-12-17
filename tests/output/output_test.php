@@ -116,6 +116,9 @@ final class output_test extends \advanced_testcase {
         $this->assertTrue($data['hasrows']);
         $this->assertFalse($data['everyone']);
         $this->assertSame(['view', 'edit', 'delete'], $this->action_pages($data['rows'][0]['actions']));
+        // Only deleting is shown as a dangerous action.
+        $this->assertSame([false, false, true], array_map(fn($a) => !empty($a['danger']), $data['rows'][0]['actions']));
+        $this->assertSame(status_badge::classes(status::DRAFT), $data['rows'][0]['badge']);
 
         $html = $this->renderer()->render($owner);
         $this->assertStringContainsString('&lt;b&gt;CPR&lt;/b&gt;', $html);
@@ -172,6 +175,14 @@ final class output_test extends \advanced_testcase {
         $this->assertSame([true, false], array_column($rows, 'required'));
         $this->assertSame([true, false], array_column($rows, 'done'));
         $this->assertSame(get_string('notsubmitted', 'mod_documentcompliance'), $rows[1]['status']);
+        $this->assertSame([status_badge::classes(status::APPROVED), status_badge::classes('')], array_column($rows, 'badge'));
+        // Only the required CPR counts towards the progress shown above the list.
+        $summary = $checklist->export_for_template($this->renderer())['summary'];
+        $this->assertSame(
+            ['text' => get_string('requiredprogress', 'mod_documentcompliance', (object) ['done' => 1, 'total' => 1]),
+                'percent' => 100, 'complete' => true],
+            $summary
+        );
         $this->assertNotSame('', $rows[0]['expirationdate']);
         $this->assertSame(['view', 'add'], $this->action_pages($rows[0]['actions']));
         $this->assertSame(get_string('uploadnewcopy', 'mod_documentcompliance'), $rows[0]['actions'][1]['label']);
@@ -200,9 +211,14 @@ final class output_test extends \advanced_testcase {
 
         // Someone without the submit capability gets no upload button.
         $outsider = new permissions($this->context, (int) $this->getDataGenerator()->create_user()->id);
-        $rows = (new set_checklist($this->items, [], $outsider, (int) $this->activity->cmid))
-            ->export_for_template($this->renderer())['rows'];
-        $this->assertSame([], $rows[0]['actions']);
+        $data = (new set_checklist($this->items, [], $outsider, (int) $this->activity->cmid))->export_for_template($this->renderer());
+        $this->assertSame([], $data['rows'][0]['actions']);
+        $this->assertSame([0, false], [$data['summary']['percent'], $data['summary']['complete']]);
+
+        // With nothing required there is no progress to show.
+        $optional = array_map(fn($item) => (object) (['required' => 0] + (array) $item), $this->items);
+        $data = (new set_checklist($optional, [], $student, (int) $this->activity->cmid))->export_for_template($this->renderer());
+        $this->assertNull($data['summary']);
     }
 
     /**

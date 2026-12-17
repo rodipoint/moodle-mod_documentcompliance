@@ -22,7 +22,8 @@
     Context variables required for this template:
     * everyone - whether to show the reference and owner columns
     * hasrows - whether there are any documents
-    * rows - documents: reference, owner, requirement, documentname, status, rejected, issuedate, expirationdate, actions (url, label)
+    * rows - documents: reference, owner, requirement, documentname, status, badge (classes), issuedate, expirationdate,
+      actions (url, label, danger)
 
     Example context (json):
     {
@@ -30,14 +31,14 @@
         "hasrows": true,
         "rows": [{
             "reference": "1b2c3d4e", "owner": "Sam Student", "requirement": "First aid", "documentname": "First aid certificate",
-            "status": "Rejected", "rejected": true, "issuedate": "1 March 2025", "expirationdate": "1 March 2027",
+            "status": "Rejected", "badge": "text-bg-danger", "issuedate": "1 March 2025", "expirationdate": "1 March 2027",
             "actions": [{"url": "https://example.com/mod/documentcompliance/view_document.php?id=1", "label": "View"}]
         }]
     }
 }}
 {{#hasrows}}
 <div class="table-responsive">
-    <table class="generaltable mod-documentcompliance-documents">
+    <table class="table table-hover align-middle generaltable mb-0 mod-documentcompliance-documents">
         <thead>
             <tr>
                 {{#everyone}}
@@ -61,13 +62,15 @@
                 {{/everyone}}
                 <td>{{requirement}}</td>
                 <td>{{documentname}}</td>
-                <td>{{#rejected}}<strong>{{status}}</strong>{{/rejected}}{{^rejected}}{{status}}{{/rejected}}</td>
+                <td><span class="badge rounded-pill {{badge}}">{{status}}</span></td>
                 <td>{{issuedate}}</td>
                 <td>{{expirationdate}}</td>
                 <td>
+                    <div class="d-flex flex-wrap gap-2">
                     {{#actions}}
-                    <a href="{{url}}" class="me-2">{{label}}</a>
+                    <a href="{{url}}" class="btn btn-sm {{#danger}}btn-outline-danger{{/danger}}{{^danger}}btn-outline-secondary{{/danger}}">{{label}}</a>
                     {{/actions}}
+                    </div>
                 </td>
             </tr>
             {{/rows}}
@@ -76,5 +79,5 @@
 </div>
 {{/hasrows}}
 {{^hasrows}}
-<div class="alert alert-info">{{#str}} nodocuments, mod_documentcompliance {{/str}}</div>
+<p class="text-muted mb-0">{{#str}} nodocuments, mod_documentcompliance {{/str}}</p>
 {{/hasrows}}

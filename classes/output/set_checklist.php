@@ -73,17 +73,40 @@ class set_checklist implements \renderable, \templatable {
             $inprogress = $this->progress[(int) $item->id]->inprogress ?? null;
             $document = $current ?? $inprogress;
             $state = $document ? document_state::for_document($document) : null;
+            $renewalstate = $current && $inprogress ? document_state::for_document($inprogress) : null;
             $rows[] = [
                 'name' => format_string($item->name, true, ['escape' => false]),
                 'required' => !empty($item->required),
                 'status' => $state ? document_state::label($state) : get_string('notsubmitted', 'mod_documentcompliance'),
+                'badge' => status_badge::classes((string) $state),
                 'done' => $current && $state !== status::EXPIRED,
-                'renewal' => $current && $inprogress ? document_state::label(document_state::for_document($inprogress)) : null,
+                'renewal' => $renewalstate ? document_state::label($renewalstate) : null,
+                'renewalbadge' => $renewalstate ? status_badge::classes($renewalstate) : null,
                 'expirationdate' => $document && $document->expirationdate ? userdate($document->expirationdate, $dateformat) : '',
                 'actions' => $this->actions($item, $current, $inprogress),
             ];
         }
-        return ['rows' => $rows];
+        return ['rows' => $rows, 'summary' => self::summary($rows)];
+    }
+
+    /**
+     * How many of the required documents the student has provided, for the progress bar above the list.
+     *
+     * @param array[] $rows Checklist rows.
+     * @return array|null done, total and percent; null when nothing is required.
+     */
+    private static function summary(array $rows): ?array {
+        $required = array_filter($rows, fn($row) => $row['required']);
+        if (!$required) {
+            return null;
+        }
+        $done = count(array_filter($required, fn($row) => $row['done']));
+        $total = count($required);
+        return [
+            'text' => get_string('requiredprogress', 'mod_documentcompliance', (object) ['done' => $done, 'total' => $total]),
+            'percent' => (int) round(100 * $done / $total),
+            'complete' => $done === $total,
+        ];
     }
 
     /**

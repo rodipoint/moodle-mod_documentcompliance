@@ -1,40 +1,38 @@
 {{!
-    This file is part of Moodle - https://moodle.org/
-
-    Moodle is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    Moodle is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
-}}
-{{!
     @template mod_documentcompliance/set_checklist
 
     The documents a student must provide, with the status of each and what to do next.
 
     Context variables required for this template:
-    * rows - set items: name, required, status, done, renewal (state of a renewal in progress), expirationdate, actions (url, label, primary)
+    * summary - progress through the required documents: text, percent, complete; null when nothing is required
+    * rows - set items: name, required, status, badge (classes), done, renewal and renewalbadge (a renewal in progress),
+      expirationdate, actions (url, label, primary)
 
     Example context (json):
     {
+        "summary": {"text": "1 of 2 required documents provided", "percent": 50, "complete": false},
         "rows": [
-            {"name": "EMT", "required": true, "status": "Expiring", "done": true, "renewal": "Submitted", "expirationdate": "1 March 2027",
+            {"name": "EMT", "required": true, "status": "Expiring", "badge": "text-bg-light border border-warning", "done": true,
+             "renewal": "Submitted", "renewalbadge": "text-bg-info", "expirationdate": "1 March 2027",
              "actions": [{"url": "https://example.com/mod/documentcompliance/view_document.php?id=1", "label": "View"}]},
-            {"name": "CPR", "required": true, "status": "Not submitted", "done": false, "expirationdate": "",
+            {"name": "CPR", "required": true, "status": "Not submitted", "badge": "text-bg-light border", "done": false,
+             "expirationdate": "",
              "actions": [{"url": "https://example.com/mod/documentcompliance/add_document.php?id=5&itemid=2",
                           "label": "Upload", "primary": true}]}
         ]
     }
 }}
+{{#summary}}
+<div class="mb-3">
+    <p class="mb-1">{{#complete}}{{#pix}} i/checked, core {{/pix}}{{/complete}}{{text}}</p>
+    <div class="progress mod-documentcompliance-progress" role="progressbar" aria-label="{{text}}"
+        aria-valuenow="{{percent}}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar {{#complete}}bg-success{{/complete}}" style="width: {{percent}}%"></div>
+    </div>
+</div>
+{{/summary}}
 <div class="table-responsive">
-    <table class="generaltable mod-documentcompliance-checklist">
+    <table class="table table-hover align-middle generaltable mb-0 mod-documentcompliance-checklist">
         <thead>
             <tr>
                 <th scope="col">{{#str}} requirement, mod_documentcompliance {{/str}}</th>
@@ -47,15 +45,20 @@
             {{#rows}}
             <tr>
                 <td>
-                    {{name}}
-                    {{^required}}<span class="badge bg-secondary ms-1">{{#str}} optional, mod_documentcompliance {{/str}}</span>{{/required}}
+                    <span class="fw-semibold">{{name}}</span>
+                    {{^required}}<span class="badge rounded-pill text-bg-light border ms-1">{{#str}} optional, mod_documentcompliance {{/str}}</span>{{/required}}
                 </td>
-                <td>{{#done}}<strong>{{status}}</strong>{{/done}}{{^done}}{{status}}{{/done}}{{#renewal}}<div class="small">{{#str}} renewalstatus, mod_documentcompliance, {{renewal}} {{/str}}</div>{{/renewal}}</td>
+                <td>
+                    <span class="badge rounded-pill {{badge}}">{{status}}</span>
+                    {{#renewal}}<div class="small text-muted mt-1">{{#str}} renewalstatus, mod_documentcompliance, {{renewal}} {{/str}}</div>{{/renewal}}
+                </td>
                 <td>{{expirationdate}}</td>
                 <td>
+                    <div class="d-flex flex-wrap gap-2">
                     {{#actions}}
-                    <a href="{{url}}" class="{{#primary}}btn btn-primary btn-sm {{/primary}}me-2">{{label}}</a>
+                    <a href="{{url}}" class="btn btn-sm {{#primary}}btn-primary{{/primary}}{{^primary}}btn-outline-secondary{{/primary}}">{{label}}</a>
                     {{/actions}}
+                    </div>
                 </td>
             </tr>
             {{/rows}}
