@@ -110,6 +110,7 @@ until it is marked Expired.
 | Pending approval | Approved | `finalize_approval` task, or the daily task if that was missed | Student always notified; completion recalculated |
 | Approved | Expiring | The warning period starts | The daily task warns the student once* |
 | Approved, Expiring, Expired | Replaced | A newer document for the item is accepted | Nothing: no messages, and no course reset when it expires |
+| Approved, Expiring (still valid) | (unchanged) | Daily task, once the reset lead time before the expiration date is reached, if that setting is on | The course is reset once if the item is required and the document hasn't been replaced; the document stays valid, and its expiry doesn't reset the course again |
 | Any valid document | Expired | Daily task, once the expiration date has passed | Completion recalculated; the student is told once* if they have no other valid document for the item; the course is reset if that setting is on, the item is required and the student has no other valid document for it |
 | Draft, Submitted, Rejected | (deleted) | Owner deletes it, or a reviewer deletes the student's latest one | File and notification history removed; completion recalculated |
 

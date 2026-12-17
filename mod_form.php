@@ -125,6 +125,16 @@ class mod_documentcompliance_mod_form extends moodleform_mod {
         $mform->addElement('advcheckbox', 'coursecompleterenew', get_string('coursecompleterenew', 'mod_documentcompliance'));
         $mform->addHelpButton('coursecompleterenew', 'coursecompleterenew', 'mod_documentcompliance');
         $mform->setDefault('coursecompleterenew', 1);
+        // Left off, the reset happens on the expiration date; on, that long before it, so the student is
+        // re-registered while their document is still valid.
+        $mform->addElement(
+            'duration',
+            'coursecompleterenewtime',
+            get_string('coursecompleterenewtime', 'mod_documentcompliance'),
+            ['optional' => true, 'defaultunit' => DAYSECS]
+        );
+        $mform->addHelpButton('coursecompleterenewtime', 'coursecompleterenewtime', 'mod_documentcompliance');
+        $mform->hideIf('coursecompleterenewtime', 'coursecompleterenew', 'notchecked');
         $mform->addElement(
             'static',
             'coursecompleterenewnote',
@@ -308,6 +318,9 @@ class mod_documentcompliance_mod_form extends moodleform_mod {
         // Validate time before expiry is a non-negative value (allow 0 for no lead time).
         if (($data['notifyexpirytime'] ?? 0) < 0) {
             $errors['notifyexpirytime'] = get_string('invalidnumber', 'mod_documentcompliance');
+        }
+        if (($data['coursecompleterenewtime'] ?? 0) < 0) {
+            $errors['coursecompleterenewtime'] = get_string('invalidnumber', 'mod_documentcompliance');
         }
 
         $errors += $this->validate_items($data);

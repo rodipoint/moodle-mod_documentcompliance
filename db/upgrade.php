@@ -74,5 +74,25 @@ function xmldb_documentcompliance_upgrade(int $oldversion): bool {
         upgrade_mod_savepoint(true, 2026121411, 'documentcompliance');
     }
 
+    if ($oldversion < 2026121702) {
+        // How long before a document expires its owner's course completion is reset. 0 keeps the reset on the date.
+        $table = new xmldb_table('documentcompliance');
+        $field = new xmldb_field(
+            'coursecompleterenewtime',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'coursecompleterenew'
+        );
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        upgrade_mod_savepoint(true, 2026121702, 'documentcompliance');
+    }
+
     return true;
 }

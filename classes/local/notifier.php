@@ -114,16 +114,28 @@ class notifier {
     /**
      * Warn a document's owner that it expires soon.
      *
-     * If its expiry will reset the owner's course completion ({@see course_completion_reset::applies()}),
-     * the message says so, whatever the teacher's template contains.
+     * If its expiry resets the owner's course completion ({@see course_completion_reset::applies()}),
+     * the message says so, whatever the teacher's template contains: when the reset will happen, or that it
+     * already has when the activity resets ahead of the warning.
      *
-     * @param stdClass $document Document record, with itemrequired (the required flag of its set item).
+     * @param stdClass $document Document record, with itemrequired (the required flag of its set item)
+     *     and wasreset (whether it has reset the owner's course completion already).
      * @param int $now Current time.
      * @return bool Whether the message was sent.
      */
     public function expiry(stdClass $document, int $now): bool {
-        $notice = course_completion_reset::applies($this->documentcompliance, $document) ? 'expiryresetnotice' : null;
-        return $this->expiration_message('expiry', $document, $now, $notice);
+        $activity = $this->documentcompliance;
+        if (!course_completion_reset::applies($activity, $document)) {
+            return $this->expiration_message('expiry', $document, $now, null);
+        }
+        if (!empty($document->wasreset)) {
+            return $this->expiration_message('expiry', $document, $now, 'expiredresetnotice');
+        }
+        if (course_completion_reset::is_early($activity)) {
+            $date = userdate(course_completion_reset::due_time($activity, $document), get_string('strftimedate', 'langconfig'));
+            return $this->expiration_message('expiry', $document, $now, 'expiryresetearlynotice', $date);
+        }
+        return $this->expiration_message('expiry', $document, $now, 'expiryresetnotice');
     }
 
     /**
@@ -148,9 +160,16 @@ class notifier {
      * @param stdClass $document Document record.
      * @param int $now Current time.
      * @param string|null $notice Language string to add after the message, if any.
+     * @param string|null $noticea Value for the notice's {$a} placeholder.
      * @return bool Whether the message was sent.
      */
-    private function expiration_message(string $kind, stdClass $document, int $now, ?string $notice): bool {
+    private function expiration_message(
+        string $kind,
+        stdClass $document,
+        int $now,
+        ?string $notice,
+        ?string $noticea = null
+    ): bool {
         $owner = \core_user::get_user($document->userid, '*', MUST_EXIST);
         $timeleft = max(0, (int) $document->expirationdate - $now);
         $days = (int) ceil($timeleft / DAYSECS);
@@ -169,7 +188,7 @@ class notifier {
             $tokens
         );
         if ($notice !== null) {
-            $body .= "\n\n" . get_string($notice, 'mod_documentcompliance');
+            $body .= "\n\n" . get_string($notice, 'mod_documentcompliance', $noticea);
         }
         $url = new moodle_url('/mod/documentcompliance/view_document.php', ['id' => $document->id]);
         return $this->send($kind . 'notification', $owner, $subject, $body, $url, null, $document);

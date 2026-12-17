@@ -153,7 +153,8 @@ final class mod_form_test extends \advanced_testcase {
     }
 
     /**
-     * The lead time is checked even when expiry messages are off, because it also decides what shows as expiring.
+     * Lead times must not be negative: the warning period, checked even when expiry messages are off because it also
+     * decides what shows as expiring, and how early course completion is reset.
      */
     public function test_negative_lead_time(): void {
         $submitted = $this->rows() + [
@@ -167,6 +168,10 @@ final class mod_form_test extends \advanced_testcase {
         ];
         $this->assertArrayHasKey('notifyexpirytime', $this->edit_form()->validation($submitted + ['notifyexpirytime' => -1], []));
         $this->assertArrayNotHasKey('notifyexpirytime', $this->edit_form()->validation($submitted + ['notifyexpirytime' => 0], []));
+        $errors = $this->edit_form()->validation($submitted + ['coursecompleterenewtime' => -1], []);
+        $this->assertArrayHasKey('coursecompleterenewtime', $errors);
+        $errors = $this->edit_form()->validation($submitted + ['coursecompleterenewtime' => 0], []);
+        $this->assertArrayNotHasKey('coursecompleterenewtime', $errors);
     }
 
     /**

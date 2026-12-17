@@ -130,6 +130,7 @@ A scheduled task checks expiration dates once a day. It covers approved document
 - **Your own wording**: each message has its own subject and message fields in the activity settings. They start with the site's defaults, and you can use the listed message tokens in both.
 - **No expiration date**: if a document has no validity period set, the student must enter its expiration date or select **This document never expires**. Check that choice when you review.
 - **Reset course completion when a document expires**: if this is on and the document was required, the student's completion of every activity in the course, and of the course itself, is cleared. Grades and submitted work are kept. Both messages tell the student about this.
+- **Reset before the expiration date**: tick *Enable* and choose a time to reset the course that long before the document expires instead, so the student is re-registered while their document is still valid and has time to complete the course again. The document stays valid until its date. The reset happens once for each document, and the expiry warning gives its date.
 - **Already renewed**: if a newer copy was accepted before the old one expires, the student gets no messages and nothing is reset. A new copy still waiting for review does not count, so review renewals before the old document's expiration date.
 
 ## Troubleshooting

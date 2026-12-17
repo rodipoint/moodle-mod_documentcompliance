@@ -36,6 +36,8 @@ use stdClass;
  * - Past its expiration date a document is marked expired and the activity's completion is recalculated.
  *   If the owner has no other valid document for its item, they are told once (if notifyexpired is on), and
  *   their completion of the whole course is reset if coursecompleterenew is on and the item is required.
+ * - With a lead time (coursecompleterenewtime), that reset happens that long before the expiration date instead,
+ *   while the document is still valid, unless it has already been replaced. Each document resets the course once.
  * - A document first processed after its expiration date gets only the second message.
  *
  * @package    mod_documentcompliance
@@ -46,6 +48,9 @@ class expiry_processor {
 
     /** @var string Notification type recorded when the owner is told a document has expired. */
     public const EXPIRED_TYPE = 'expired';
+
+    /** @var string Recorded when a document's owner has their course completion reset, so it happens only once. */
+    public const RESET_TYPE = 'reset';
 
     /**
      * Constructor.
@@ -75,6 +80,7 @@ class expiry_processor {
                 $this->expire($document, $now);
                 continue;
             }
+            $this->reset_early($document, $now);
             $warn = !empty($activity->notifyexpiry) && empty($document->warned)
                 && $document->state === document_state::EXPIRING;
             if ($warn && $this->manager->notifier()->expiry($document, $now)) {
@@ -89,7 +95,7 @@ class expiry_processor {
      *
      * @param int $now Current time.
      * @return stdClass[] Documents with their state, plus itemrequired (whether the item counts towards
-     *     completion) and warned (whether the owner was warned).
+     *     completion), warned (whether the owner was warned) and wasreset (whether it reset the owner's course).
      */
     private function expiring(int $now): array {
         global $DB;
@@ -102,18 +108,58 @@ class expiry_processor {
         [$documentsql, $params] = document_state::sql(
             "d.documentcompliance = :documentcompliance AND d.status {$statussql}
              AND d.expirationdate > 0 AND d.expirationdate <= :windowend",
-            $params + ['documentcompliance' => $activity->id, 'windowend' => $now + (int) $activity->notifyexpirytime],
+            $params + ['documentcompliance' => $activity->id, 'windowend' => $now + $this->lookahead()],
             $now,
             document_state::all()
         );
         $sql = "SELECT x.*, i.required AS itemrequired,
                        CASE WHEN EXISTS (SELECT 1 FROM {documentcompliance_notifications} n
                                           WHERE n.documentid = x.id AND n.notificationtype = :type)
-                            THEN 1 ELSE 0 END AS warned
+                            THEN 1 ELSE 0 END AS warned,
+                       CASE WHEN EXISTS (SELECT 1 FROM {documentcompliance_notifications} r
+                                          WHERE r.documentid = x.id AND r.notificationtype = :resettype)
+                            THEN 1 ELSE 0 END AS wasreset
                   FROM ({$documentsql}) x
                   JOIN {" . document_set::TABLE . '} i ON i.id = x.itemid
               ORDER BY x.expirationdate ASC, x.id ASC';
-        return $DB->get_records_sql($sql, $params + ['type' => self::NOTIFICATION_TYPE]);
+        return $DB->get_records_sql($sql, $params + ['type' => self::NOTIFICATION_TYPE, 'resettype' => self::RESET_TYPE]);
+    }
+
+    /**
+     * How far ahead of now documents need attention: the warning period, or the reset lead time if longer.
+     *
+     * @return int Seconds.
+     */
+    private function lookahead(): int {
+        $activity = $this->manager->get_activity();
+        $leadtime = course_completion_reset::is_early($activity) ? (int) $activity->coursecompleterenewtime : 0;
+        return max((int) $activity->notifyexpirytime, $leadtime);
+    }
+
+    /**
+     * Reset the owner's course completion ahead of a still-valid document's expiration date, when the activity
+     * asks for that and the reset is due.
+     *
+     * A document already replaced by an accepted one is left alone: its owner stays covered after it expires.
+     *
+     * @param stdClass $document Valid document, with itemrequired and wasreset.
+     * @param int $now Current time.
+     */
+    private function reset_early(stdClass $document, int $now): void {
+        $activity = $this->manager->get_activity();
+        $due = course_completion_reset::is_early($activity) && empty($document->wasreset)
+            && $document->state !== document_state::REPLACED
+            && course_completion_reset::applies($activity, $document)
+            && course_completion_reset::due_time($activity, $document) <= $now;
+        if (!$due) {
+            return;
+        }
+        $userid = (int) $document->userid;
+        $this->reset->reset($userid);
+        $this->manager->notifications()->record($document, self::RESET_TYPE);
+        $document->wasreset = 1;
+        // The document still counts, so this marks the activity complete again; the rest of the course waits.
+        $this->manager->refresh_completion($userid);
     }
 
     /**
@@ -138,8 +184,10 @@ class expiry_processor {
         $userid = (int) $document->userid;
         $provided = $this->manager->document_set()->provided_ids($userid, !empty($activity->requiresignoff));
         $uncovered = !in_array((int) $document->itemid, $provided, true);
-        if ($uncovered && course_completion_reset::applies($activity, $document)) {
+        // An early reset re-registered the owner already; doing it again would undo the course they completed since.
+        if ($uncovered && empty($document->wasreset) && course_completion_reset::applies($activity, $document)) {
             $this->reset->reset($userid);
+            $this->manager->notifications()->record($document, self::RESET_TYPE);
         }
         $this->manager->refresh_completion($userid);
         if ($uncovered && !empty($activity->notifyexpired) && $this->manager->notifier()->expired($document, $now)) {

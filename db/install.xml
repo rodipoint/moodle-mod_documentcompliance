@@ -27,6 +27,7 @@
         <FIELD NAME="notifyrejectedsubject" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Custom rejection notification subject"/>
         <FIELD NAME="notifyrejectedmsg" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Custom rejection notification message template"/>
         <FIELD NAME="coursecompleterenew" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Mark incomplete on renewal"/>
+        <FIELD NAME="coursecompleterenewtime" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Seconds before a document's expiration date that course completion is reset; 0 resets on the date"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
       </FIELDS>

@@ -54,7 +54,8 @@ class notification_log {
      * Record that a message about a document was sent.
      *
      * @param stdClass $document Document record.
-     * @param string $type Message type: submission, approved, rejected, expiry or expired.
+     * @param string $type Message type: submission, approved, rejected, expiry or expired; or reset, when the
+     *     document reset its owner's course completion (no message of its own).
      */
     public function record(stdClass $document, string $type): void {
         global $DB;

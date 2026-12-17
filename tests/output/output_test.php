@@ -211,7 +211,8 @@ final class output_test extends \advanced_testcase {
 
         // Someone without the submit capability gets no upload button.
         $outsider = new permissions($this->context, (int) $this->getDataGenerator()->create_user()->id);
-        $data = (new set_checklist($this->items, [], $outsider, (int) $this->activity->cmid))->export_for_template($this->renderer());
+        $data = (new set_checklist($this->items, [], $outsider, (int) $this->activity->cmid))
+            ->export_for_template($this->renderer());
         $this->assertSame([], $data['rows'][0]['actions']);
         $this->assertSame([0, false], [$data['summary']['percent'], $data['summary']['complete']]);
 

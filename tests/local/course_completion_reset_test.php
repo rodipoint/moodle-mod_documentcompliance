@@ -44,6 +44,24 @@ final class course_completion_reset_test extends \advanced_testcase {
     }
 
     /**
+     * The reset falls due on the expiration date, or the lead time before it when the activity has one.
+     */
+    public function test_due_time(): void {
+        $document = (object) ['expirationdate' => 1000000];
+        $ondate = (object) ['coursecompleterenew' => 1, 'coursecompleterenewtime' => 0];
+        $early = (object) ['coursecompleterenew' => 1, 'coursecompleterenewtime' => 3600];
+
+        $this->assertFalse(course_completion_reset::is_early($ondate));
+        $this->assertSame(1000000, course_completion_reset::due_time($ondate, $document));
+        $this->assertTrue(course_completion_reset::is_early($early));
+        $this->assertSame(1000000 - 3600, course_completion_reset::due_time($early, $document));
+        // A lead time means nothing while the reset itself is off, and an activity read without it resets on the date.
+        $off = (object) ['coursecompleterenew' => 0, 'coursecompleterenewtime' => 3600];
+        $this->assertFalse(course_completion_reset::is_early($off));
+        $this->assertSame(1000000, course_completion_reset::due_time((object) ['coursecompleterenew' => 1], $document));
+    }
+
+    /**
      * Only the given user's completion in the given course is removed.
      */
     public function test_reset(): void {

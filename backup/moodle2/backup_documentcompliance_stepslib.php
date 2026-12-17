@@ -42,7 +42,7 @@ class backup_documentcompliance_activity_structure_step extends backup_activity_
             'notifyexpired', 'notifyexpiredsubject', 'notifyexpiredmsg',
             'notifysubmission', 'notifysubmissionsubject', 'notifysubmissionmsg',
             'notifyrejection', 'notifyapprovedsubject', 'notifyapprovedmsg', 'notifyrejectedsubject', 'notifyrejectedmsg',
-            'coursecompleterenew', 'timecreated', 'timemodified',
+            'coursecompleterenew', 'coursecompleterenewtime', 'timecreated', 'timemodified',
         ]);
         $items = new backup_nested_element('items');
         $item = new backup_nested_element('item', ['id'], [

@@ -57,6 +57,27 @@ class course_completion_reset {
     }
 
     /**
+     * When a document's reset falls due: its expiration date, less the activity's lead time if it has one.
+     *
+     * @param \stdClass $activity Activity record.
+     * @param \stdClass $document Document record.
+     * @return int Timestamp.
+     */
+    public static function due_time(\stdClass $activity, \stdClass $document): int {
+        return (int) $document->expirationdate - max(0, (int) ($activity->coursecompleterenewtime ?? 0));
+    }
+
+    /**
+     * Whether the activity resets course completion before documents expire, rather than on the date.
+     *
+     * @param \stdClass $activity Activity record.
+     * @return bool
+     */
+    public static function is_early(\stdClass $activity): bool {
+        return !empty($activity->coursecompleterenew) && (int) ($activity->coursecompleterenewtime ?? 0) > 0;
+    }
+
+    /**
      * Clear the user's completion of every activity in the course and of the course itself.
      *
      * @param int $userid User.

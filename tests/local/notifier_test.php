@@ -67,6 +67,52 @@ final class notifier_test extends \advanced_testcase {
     }
 
     /**
+     * The expiry warning ends with what will happen to the course: nothing, a reset on the expiration date,
+     * a reset on an earlier date, or a reset that has already happened.
+     */
+    public function test_expiry_reset_notices(): void {
+        $now = 1800000000;
+        $expiry = $now + 20 * DAYSECS;
+        $cases = [
+            [['coursecompleterenew' => 0], 1, null],
+            [['coursecompleterenew' => 1], 0, null],
+            [['coursecompleterenew' => 1], 1, get_string('expiryresetnotice', 'mod_documentcompliance')],
+            [['coursecompleterenew' => 1, 'coursecompleterenewtime' => 5 * DAYSECS], 1, get_string(
+                'expiryresetearlynotice',
+                'mod_documentcompliance',
+                userdate($expiry - 5 * DAYSECS, get_string('strftimedate', 'langconfig'))
+            )],
+        ];
+        $notices = [get_string('expiryresetnotice', 'mod_documentcompliance'),
+            get_string('expiredresetnotice', 'mod_documentcompliance')];
+        foreach ($cases as [$settings, $required, $notice]) {
+            [$notifier, $document] = $this->fixture($settings, ['expirationdate' => $expiry]);
+            $document->itemrequired = $required;
+            $sink = $this->redirectMessages();
+            $notifier->expiry($document, $now);
+            $body = $sink->get_messages()[0]->fullmessage;
+            $sink->close();
+            if ($notice === null) {
+                foreach ($notices as $unwanted) {
+                    $this->assertStringNotContainsString($unwanted, $body);
+                }
+            } else {
+                $this->assertStringContainsString($notice, $body);
+            }
+        }
+
+        // Once an early reset has happened, the warning says so.
+        [$notifier, $document] = $this->fixture(['coursecompleterenew' => 1, 'coursecompleterenewtime' => 30 * DAYSECS], [
+            'expirationdate' => $expiry,
+        ]);
+        $document->itemrequired = 1;
+        $document->wasreset = 1;
+        $sink = $this->redirectMessages();
+        $notifier->expiry($document, $now);
+        $this->assertStringContainsString($notices[1], $sink->get_messages()[0]->fullmessage);
+    }
+
+    /**
      * Reviewers get the submission message with the activity's template.
      */
     public function test_submission(): void {

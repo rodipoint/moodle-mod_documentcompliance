@@ -49,6 +49,9 @@ This repository holds one plugin, and its root is the plugin directory.
 - On its expiration date a document expires and the activity becomes incomplete; optionally the learner's completion of
   the whole course is reset too, if the document was required. Documents the learner already replaced expire without
   messages or a reset. Self-certified documents are handled the same way as approved ones.
+- The course reset can instead come a set time before the expiration date ("Reset before the expiration date"), so the
+  learner is re-registered while the document is still valid. Each document resets the course once, and the expiry
+  warning gives the reset date.
 - A **dashboard** (`dashboard.php`), linked from the top menu for anyone who reviews documents somewhere. It lists
   documents across all the reviewer's activities, filtered by course, activity, status (including documents not
   submitted) and student (anyone enrolled in those courses): a site manager sees every activity, a category manager

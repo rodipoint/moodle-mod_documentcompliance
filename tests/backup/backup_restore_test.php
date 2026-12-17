@@ -95,6 +95,7 @@ final class backup_restore_test extends \advanced_testcase {
             'notifyexpired' => 0,
             'notifyexpiredsubject' => 'Gone',
             'notifyexpiredmsg' => 'Renew it',
+            'coursecompleterenewtime' => 14 * DAYSECS,
             'items' => [
                 ['name' => 'CPR'],
                 ['name' => 'EMT', 'acceptednames' => "EMT-B\nEMT-P", 'required' => 0, 'validityperiod' => 2],
@@ -132,6 +133,7 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertEquals(0, $restored->notifyexpired);
         $this->assertSame('Gone', $restored->notifyexpiredsubject);
         $this->assertSame('Renew it', $restored->notifyexpiredmsg);
+        $this->assertEquals(14 * DAYSECS, $restored->coursecompleterenewtime);
         $items = array_values(document_set::for_activity((int) $restored->id)->items());
         $this->assert_items_restored($items);
 

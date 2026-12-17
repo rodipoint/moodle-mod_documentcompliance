@@ -417,6 +417,93 @@ final class expiry_processor_test extends \advanced_testcase {
     }
 
     /**
+     * With a lead time, the course is reset that long before the expiration date, once, while the document stays valid.
+     */
+    public function test_early_reset(): void {
+        [$processor, $activity] = $this->processor([
+            'notifyexpiry' => 0,
+            'coursecompleterenew' => 1,
+            'coursecompleterenewtime' => 60 * DAYSECS,
+        ]);
+        $expiry = self::NOW + 90 * DAYSECS;
+        $document = $this->approved($activity, $expiry);
+        $this->complete_course();
+
+        $processor->process(self::NOW);
+        $this->assertTrue($this->course_completed());
+
+        // Due 60 days ahead, which is further than the 30-day warning period.
+        $processor->process($expiry - 60 * DAYSECS);
+        $this->assertFalse($this->course_completed());
+        $this->assertSame(status::APPROVED, $this->status_of($document));
+
+        // The student completes the course again; neither later runs nor the expiry reset it a second time.
+        $this->complete_course();
+        $processor->process($expiry - DAYSECS);
+        $processor->process($expiry + 1);
+        $this->assertSame(status::EXPIRED, $this->status_of($document));
+        $this->assertTrue($this->course_completed());
+    }
+
+    /**
+     * An early reset waits until it is due, and skips a document already replaced by an accepted one.
+     */
+    public function test_early_reset_waits_and_skips_replaced(): void {
+        [$processor, $activity] = $this->processor(['coursecompleterenew' => 1, 'coursecompleterenewtime' => 10 * DAYSECS]);
+        $expiry = self::NOW + 20 * DAYSECS;
+        $this->approved($activity, $expiry);
+        $this->complete_course();
+
+        $processor->process($expiry - 10 * DAYSECS - 1);
+        $this->assertTrue($this->course_completed());
+
+        $this->approved($activity, self::NOW + YEARSECS);
+        $processor->process($expiry - DAYSECS);
+        $processor->process($expiry + 1);
+        $this->assertTrue($this->course_completed());
+    }
+
+    /**
+     * An early reset needs the course reset to be on.
+     */
+    public function test_early_reset_needs_reset_on(): void {
+        [$processor, $activity] = $this->processor(['coursecompleterenew' => 0, 'coursecompleterenewtime' => 10 * DAYSECS]);
+        $expiry = self::NOW + 5 * DAYSECS;
+        $this->approved($activity, $expiry);
+        $this->complete_course();
+
+        $processor->process(self::NOW);
+        $processor->process($expiry + 1);
+        $this->assertTrue($this->course_completed());
+    }
+
+    /**
+     * The warning gives the date of an early reset, or says it has happened when it came first.
+     */
+    public function test_warning_mentions_early_reset(): void {
+        [$processor, $activity] = $this->processor(['coursecompleterenew' => 1, 'coursecompleterenewtime' => 10 * DAYSECS]);
+        $later = $this->approved($activity, self::NOW + 20 * DAYSECS);
+        $sink = $this->redirectMessages();
+        $processor->process(self::NOW);
+        $date = userdate(self::NOW + 10 * DAYSECS, get_string('strftimedate', 'langconfig'));
+        $early = get_string('expiryresetearlynotice', 'mod_documentcompliance', $date);
+        $this->assertStringContainsString($early, $sink->get_messages()[0]->fullmessage);
+        $sink->close();
+
+        // Another student's document, due for its reset already when the warning goes out.
+        $this->student = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $this->approved($activity, self::NOW + 5 * DAYSECS);
+        $this->complete_course();
+        $sink = $this->redirectMessages();
+        $processor->process(self::NOW);
+        $this->assertFalse($this->course_completed());
+        $this->assertCount(1, $sink->get_messages());
+        $done = get_string('expiredresetnotice', 'mod_documentcompliance');
+        $this->assertStringContainsString($done, $sink->get_messages()[0]->fullmessage);
+        $this->assertNotEquals($later->userid, $sink->get_messages()[0]->useridto);
+    }
+
+    /**
      * The warning mentions the course reset only when one will follow.
      */
     public function test_warning_mentions_reset(): void {
