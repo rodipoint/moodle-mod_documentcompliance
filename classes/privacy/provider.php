@@ -30,15 +30,8 @@ use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
-use core_privacy\local\request\helper;
-use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
-use core_privacy\local\request\writer;
-use mod_documentcompliance\local\document_manager;
 use mod_documentcompliance\local\document_state;
-use mod_documentcompliance\local\document_set;
-use mod_documentcompliance\local\preview_image;
-use mod_documentcompliance\local\status;
 
 /**
  * Describes, exports and deletes the personal data this plugin stores.
@@ -141,36 +134,10 @@ class provider implements
      * @param approved_contextlist $contextlist Approved contexts.
      */
     public static function export_user_data(approved_contextlist $contextlist): void {
-        global $DB;
-        $userid = (int) $contextlist->get_user()->id;
         foreach ($contextlist->get_contexts() as $context) {
             $instanceid = self::instance_id($context);
-            if (!$instanceid) {
-                continue;
-            }
-            $documents = $DB->get_records_select(
-                document_manager::TABLE,
-                'documentcompliance = :instance AND (userid = :ownerid OR signoffuserid = :reviewerid)',
-                ['instance' => $instanceid, 'ownerid' => $userid, 'reviewerid' => $userid],
-                'id'
-            );
-            if (!$documents) {
-                continue;
-            }
-            $items = document_set::for_activity($instanceid)->items();
-            helper::export_context_files($context, $contextlist->get_user());
-            writer::with_context($context)->export_data([], helper::get_context_data($context, $contextlist->get_user()));
-            foreach ($documents as $document) {
-                $subcontext = [get_string('privacy:documentpath', 'mod_documentcompliance'), $document->uniqueid];
-                writer::with_context($context)->export_data($subcontext, self::export_document($document, $userid, $items));
-                if ((int) $document->userid === $userid) {
-                    writer::with_context($context)->export_area_files(
-                        $subcontext,
-                        'mod_documentcompliance',
-                        document_manager::FILEAREA,
-                        $document->id
-                    );
-                }
+            if ($instanceid) {
+                user_data_export::activity($context, $instanceid, $contextlist->get_user());
             }
         }
     }
@@ -181,17 +148,7 @@ class provider implements
      * @param int $userid User.
      */
     public static function export_user_preferences(int $userid): void {
-        foreach (document_state::all() as $value) {
-            $preference = get_user_preferences(self::FILTER_PREFERENCE_PREFIX . $value, null, $userid);
-            if ($preference !== null) {
-                writer::export_user_preference(
-                    'mod_documentcompliance',
-                    self::FILTER_PREFERENCE_PREFIX . $value,
-                    transform::yesno($preference),
-                    get_string('privacy:metadata:preference:filter', 'mod_documentcompliance')
-                );
-            }
-        }
+        user_data_export::preferences($userid);
     }
 
     /**
@@ -200,15 +157,10 @@ class provider implements
      * @param context $context Context to delete in.
      */
     public static function delete_data_for_all_users_in_context(context $context): void {
-        global $DB;
         $instanceid = self::instance_id($context);
-        if (!$instanceid) {
-            return;
+        if ($instanceid) {
+            (new user_data_deletion((int) $context->id, $instanceid))->everyone();
         }
-        get_file_storage()->delete_area_files($context->id, 'mod_documentcompliance', document_manager::FILEAREA);
-        preview_image::delete((int) $context->id);
-        $DB->delete_records('documentcompliance_notifications', ['documentcompliance' => $instanceid]);
-        $DB->delete_records(document_manager::TABLE, ['documentcompliance' => $instanceid]);
     }
 
     /**
@@ -240,39 +192,10 @@ class provider implements
      * @param int[] $userids Users.
      */
     private static function delete_users_in_context(context $context, array $userids): void {
-        global $DB;
         $instanceid = self::instance_id($context);
-        if (!$instanceid || !$userids) {
-            return;
+        if ($instanceid) {
+            (new user_data_deletion((int) $context->id, $instanceid))->users($userids);
         }
-        [$usersql, $userparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
-        $params = $userparams + ['instance' => $instanceid];
-
-        $documentids = $DB->get_fieldset_select(
-            document_manager::TABLE,
-            'id',
-            "documentcompliance = :instance AND userid {$usersql}",
-            $params
-        );
-        $fs = get_file_storage();
-        foreach ($documentids as $documentid) {
-            $fs->delete_area_files($context->id, 'mod_documentcompliance', document_manager::FILEAREA, $documentid);
-            preview_image::delete((int) $context->id, (int) $documentid);
-        }
-        $DB->delete_records_select(
-            'documentcompliance_notifications',
-            "documentcompliance = :instance AND userid {$usersql}",
-            $params
-        );
-        $DB->delete_records_select(document_manager::TABLE, "documentcompliance = :instance AND userid {$usersql}", $params);
-
-        $DB->set_field_select(
-            document_manager::TABLE,
-            'signoffuserid',
-            null,
-            "documentcompliance = :instance AND signoffuserid {$usersql}",
-            $params
-        );
     }
 
     /**
@@ -287,36 +210,5 @@ class provider implements
         }
         $cm = get_coursemodule_from_id('documentcompliance', $context->instanceid);
         return $cm ? (int) $cm->instance : 0;
-    }
-
-    /**
-     * One document as exported to a user: everything about it if they own it, otherwise their decision.
-     *
-     * @param \stdClass $document Document record.
-     * @param int $userid User being exported.
-     * @param \stdClass[] $items The activity's set items keyed by id.
-     * @return \stdClass
-     */
-    private static function export_document(\stdClass $document, int $userid, array $items): \stdClass {
-        $decision = (object) [
-            'decision' => $document->signoffdecision === null ? null : transform::yesno($document->signoffdecision),
-            'signoffcomment' => $document->signoffcomment,
-            'signofftime' => $document->signofftime ? transform::datetime($document->signofftime) : null,
-            'youreviewed' => transform::yesno((int) $document->signoffuserid === $userid),
-        ];
-        if ((int) $document->userid !== $userid) {
-            return $decision;
-        }
-        return (object) ((array) $decision + [
-            'uniqueid' => $document->uniqueid,
-            'requirement' => isset($items[(int) $document->itemid]) ? $items[(int) $document->itemid]->name : null,
-            'documentname' => $document->documentname,
-            'documentid' => $document->documentid,
-            'issuedate' => $document->issuedate ? transform::date($document->issuedate) : null,
-            'expirationdate' => $document->expirationdate ? transform::date($document->expirationdate) : null,
-            'status' => status::label($document->status),
-            'timecreated' => transform::datetime($document->timecreated),
-            'timemodified' => transform::datetime($document->timemodified),
-        ]);
     }
 }

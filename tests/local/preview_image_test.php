@@ -131,19 +131,19 @@ final class preview_image_test extends \advanced_testcase {
             $fs->get_area_files($contextid, 'mod_documentcompliance', 'preview', $id, 'id', false)
         );
 
-        $document = $manager->create((int) $this->document->userid, $item, $upload(20), false);
+        $document = $manager->actions()->create((int) $this->document->userid, $item, $upload(20), false);
         $this->assertSame([], $previews((int) $document->id));
         $this->runAdhocTasks(make_preview::class);
         $first = $previews((int) $document->id);
         $this->assertStringEndsWith('-20x10.jpg', $first[0]->get_filename());
 
-        $manager->update($document, $upload(30), false);
+        $manager->actions()->update($document, $upload(30), false);
         $this->runAdhocTasks(make_preview::class);
         $second = $previews((int) $document->id);
         $this->assertCount(1, $second);
         $this->assertStringEndsWith('-30x10.jpg', $second[0]->get_filename());
 
-        $manager->delete($document, (int) $this->document->userid);
+        $manager->actions()->delete($document, (int) $this->document->userid);
         $this->assertSame([], $previews((int) $document->id));
     }
 }

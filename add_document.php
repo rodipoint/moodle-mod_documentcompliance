@@ -52,7 +52,7 @@ if ($forstudent) {
     );
 } else {
     require_capability('mod/documentcompliance:submit', $context);
-    if (!$manager->can_start_new((int) $USER->id, (int) $item->id)) {
+    if (!$manager->queries()->can_start_new((int) $USER->id, (int) $item->id)) {
         redirect($viewurl, get_string('submissionnotallowed', 'mod_documentcompliance'), null, notification::NOTIFY_ERROR);
     }
 }
@@ -79,11 +79,11 @@ if ($form->is_cancelled()) {
     redirect($viewurl);
 } else if ($data = $form->get_data()) {
     if ($forstudent) {
-        $manager->create_approved((int) $data->studentid, $item, $data, (int) $USER->id);
+        $manager->actions()->create_approved((int) $data->studentid, $item, $data, (int) $USER->id);
         $message = get_string('documentuploadedforstudent', 'mod_documentcompliance');
     } else {
         $submitting = $form->is_submitting();
-        $manager->create((int) $USER->id, $item, $data, $submitting);
+        $manager->actions()->create((int) $USER->id, $item, $data, $submitting);
         $message = get_string($submitting ? 'documentsubmitted' : 'documentsaved', 'mod_documentcompliance');
     }
     redirect($viewurl, $message, null, notification::NOTIFY_SUCCESS);

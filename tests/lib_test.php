@@ -17,8 +17,10 @@
 namespace mod_documentcompliance;
 
 use mod_documentcompliance\completion\custom_completion;
+use mod_documentcompliance\local\document_files;
 use mod_documentcompliance\local\document_manager;
 use mod_documentcompliance\local\document_set;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversFunction;
 
 /**
@@ -36,6 +38,7 @@ use PHPUnit\Framework\Attributes\CoversFunction;
 #[CoversFunction('documentcompliance_reset_course_form_defaults')]
 #[CoversFunction('documentcompliance_reset_userdata')]
 #[CoversFunction('documentcompliance_pluginfile')]
+#[CoversClass(document_files::class)]
 final class lib_test extends \advanced_testcase {
     /**
      * Load lib.php.

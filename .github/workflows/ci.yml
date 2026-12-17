@@ -95,9 +95,13 @@ jobs:
         run: moodle-plugin-ci phplint
 
       - name: PHP Mess Detector
-        continue-on-error: true # Reports problems without failing the run.
         if: ${{ !cancelled() }}
-        run: moodle-plugin-ci phpmd
+        shell: bash
+        # The command always exits 0, so the step fails on its report instead: it names a file only when
+        # that file has a finding or can't be parsed. The rules adjust Moodle's defaults (see the file).
+        run: |
+          moodle-plugin-ci phpmd --rules "${{ github.workspace }}/plugin/.github/phpmd.xml" | tee phpmd.txt
+          ! grep -q 'FILE: ' phpmd.txt
 
       - name: Moodle Code Checker
         if: ${{ !cancelled() }}

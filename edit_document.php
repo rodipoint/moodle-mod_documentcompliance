@@ -79,7 +79,7 @@ if ($form->is_cancelled()) {
     redirect($viewurl);
 } else if ($data = $form->get_data()) {
     $submitting = $form->is_submitting();
-    $manager->update($document, $data, $submitting);
+    $manager->actions()->update($document, $data, $submitting);
     redirect(
         $viewurl,
         get_string($submitting ? 'documentsubmitted' : 'documentsaved', 'mod_documentcompliance'),

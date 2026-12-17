@@ -25,8 +25,6 @@
 namespace mod_documentcompliance\output;
 
 use mod_documentcompliance\local\dashboard_filter;
-use mod_documentcompliance\local\dashboard_listing;
-use mod_documentcompliance\local\dashboard_query;
 use mod_documentcompliance\local\document_state;
 use mod_documentcompliance\local\report;
 use moodle_url;
@@ -43,25 +41,19 @@ class report_page implements \renderable, \templatable {
      * Constructor.
      *
      * @param status_filter $filter Filter form.
-     * @param dashboard_listing $listing What the filter finds.
+     * @param listing_page $listing The page of what the filter finds.
      * @param stdClass $activity Activity: id, name and coursename (plain text) and contextid.
      * @param bool $images Whether to show each document under its row.
-     * @param int $page Page of the list to show, from 0.
-     * @param moodle_url $pageurl This page with the filter.
      */
     public function __construct(
         /** @var status_filter Filter form. */
         private readonly status_filter $filter,
-        /** @var dashboard_listing What the filter finds. */
-        private readonly dashboard_listing $listing,
+        /** @var listing_page The page of what the filter finds. */
+        private readonly listing_page $listing,
         /** @var stdClass Activity. */
         private readonly stdClass $activity,
         /** @var bool Whether to show each document under its row. */
         private readonly bool $images,
-        /** @var int Page of the list to show. */
-        private readonly int $page,
-        /** @var moodle_url This page with the filter. */
-        private readonly moodle_url $pageurl,
     ) {
     }
 
@@ -73,17 +65,13 @@ class report_page implements \renderable, \templatable {
      */
     public function export_for_template(renderer_base $output): array {
         $rows = $this->rows();
-        $total = $this->listing->count();
-        $pagingbar = new \paging_bar($total, $this->page, dashboard_query::PER_PAGE, $this->pageurl);
-        return [
+        return $this->listing->navigation($output) + [
             'filter' => $this->filter->export_for_template($output),
             'columns' => array_values(report::columns()),
             'rows' => $rows,
             'hasrows' => !empty($rows),
             'count' => $this->listing->count_submitted(),
             'missingcount' => $this->listing->count_missing(),
-            'pagingbar' => $output->render($pagingbar),
-            'downloads' => $total ? (new downloads($this->pageurl))->export_for_template($output) : null,
         ];
     }
 
@@ -93,19 +81,19 @@ class report_page implements \renderable, \templatable {
      * @return array[]
      */
     private function rows(): array {
-        $documents = $this->listing->submitted($this->page, dashboard_query::PER_PAGE);
+        $documents = $this->listing->documents();
         $colspan = count(report::columns()) + 1;
         $rows = [];
         foreach (report::rows_for($documents, [$this->activity->id => $this->activity]) as $id => $cells) {
             $url = (new moodle_url('/mod/documentcompliance/view_document.php', ['id' => $id]))->out(false);
             $rows[] = [
                 'url' => $url,
-                'cells' => self::cells($cells, document_state::of($documents[$id])),
+                'cells' => self::cells($cells, document_state::for_document($documents[$id])),
                 'preview' => $this->images
                     ? document_preview::data($this->activity->contextid, (int) $id, $url, $colspan) : null,
             ];
         }
-        foreach ($this->listing->missing($this->page, dashboard_query::PER_PAGE) as $entry) {
+        foreach ($this->listing->missing() as $entry) {
             $cells = self::cells($entry->cells, dashboard_filter::NOT_SUBMITTED);
             $rows[] = ['url' => null, 'cells' => $cells, 'preview' => null];
         }

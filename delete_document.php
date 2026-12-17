@@ -37,7 +37,7 @@ require_login($course, true, $cm);
 $context = context_module::instance($cm->id);
 require_capability('mod/documentcompliance:view', $context);
 $manager = document_manager::for_cm($cm);
-if (!(new permissions($context, (int) $USER->id))->can_delete($document, $manager->is_latest($document))) {
+if (!(new permissions($context, (int) $USER->id))->can_delete($document, $manager->queries()->is_latest($document))) {
     throw new moodle_exception('cannotdeletedocument', 'mod_documentcompliance');
 }
 
@@ -51,7 +51,7 @@ $PAGE->set_heading(format_string($course->fullname));
 
 if ($confirm) {
     require_sesskey();
-    $manager->delete($document, (int) $USER->id);
+    $manager->actions()->delete($document, (int) $USER->id);
     redirect($viewurl, get_string('documentdeleted', 'mod_documentcompliance'), null, notification::NOTIFY_SUCCESS);
 }
 

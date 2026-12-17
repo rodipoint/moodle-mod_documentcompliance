@@ -115,7 +115,7 @@ final class backup_restore_test extends \advanced_testcase {
         ]);
         $plugingenerator->create_document_file($document, 'scan.pdf', 'scan');
         document_manager::for_cm(get_coursemodule_from_id('documentcompliance', $activity->cmid))
-            ->record_notification($document, 'approved');
+            ->notifications()->record($document, 'approved');
         return [$course, $activity, $document, $student, $teacher];
     }
 

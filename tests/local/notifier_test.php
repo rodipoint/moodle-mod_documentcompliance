@@ -156,12 +156,18 @@ final class notifier_test extends \advanced_testcase {
     public function test_expired(): void {
         $now = 1750000000;
         [$notifier, $document] = $this->fixture(
-            ['notifyexpiredsubject' => 'Gone: {document_name}', 'notifyexpiredmsg' => 'Renew {document_name} now'],
+            [
+                'notifyexpiredsubject' => 'Gone: {document_name}',
+                'notifyexpiredmsg' => 'Renew {document_name} now',
+                'coursecompleterenew' => 1,
+            ],
             ['expirationdate' => $now - DAYSECS]
         );
         $sink = $this->redirectMessages();
+        $document->itemrequired = 0;
         $this->assertTrue($notifier->expired($document, $now));
-        $this->assertTrue($notifier->expired($document, $now, true));
+        $document->itemrequired = 1;
+        $this->assertTrue($notifier->expired($document, $now));
         [$plain, $reset] = $sink->get_messages();
 
         $this->assertSame('Gone: CPR', $plain->subject);

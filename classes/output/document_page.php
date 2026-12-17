@@ -211,7 +211,7 @@ class document_page implements \renderable, \templatable {
             ['label' => get_string('expirationdate', 'mod_documentcompliance'),
                 'value' => $this->document->expirationdate ? userdate($this->document->expirationdate, $dateformat) : '-'],
             ['label' => get_string('status', 'mod_documentcompliance'),
-                'value' => document_state::label(document_state::of($this->document))],
+                'value' => document_state::label(document_state::for_document($this->document))],
         ]);
     }
 

@@ -1,0 +1,5 @@
+# Settings for moodle-plugin-ci (https://github.com/moodlehq/moodle-plugin-ci).
+# The mess detector skips tests: each test is a public method, so test classes always break its size rules.
+filter-phpmd:
+  notPaths:
+    - tests

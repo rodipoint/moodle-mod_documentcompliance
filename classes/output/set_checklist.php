@@ -72,13 +72,13 @@ class set_checklist implements \renderable, \templatable {
             $current = $this->progress[(int) $item->id]->current ?? null;
             $inprogress = $this->progress[(int) $item->id]->inprogress ?? null;
             $document = $current ?? $inprogress;
-            $state = $document ? document_state::of($document) : null;
+            $state = $document ? document_state::for_document($document) : null;
             $rows[] = [
                 'name' => format_string($item->name, true, ['escape' => false]),
                 'required' => !empty($item->required),
                 'status' => $state ? document_state::label($state) : get_string('notsubmitted', 'mod_documentcompliance'),
                 'done' => $current && $state !== status::EXPIRED,
-                'renewal' => $current && $inprogress ? document_state::label(document_state::of($inprogress)) : null,
+                'renewal' => $current && $inprogress ? document_state::label(document_state::for_document($inprogress)) : null,
                 'expirationdate' => $document && $document->expirationdate ? userdate($document->expirationdate, $dateformat) : '',
                 'actions' => $this->actions($item, $current, $inprogress),
             ];

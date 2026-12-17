@@ -47,7 +47,7 @@ class finalize_approval extends \core\task\adhoc_task {
             return;
         }
         $cm = get_coursemodule_from_instance('documentcompliance', $document->documentcompliance, 0, false, MUST_EXIST);
-        document_manager::for_cm($cm)->finalize_approval($document);
+        document_manager::for_cm($cm)->review()->finalize_approval($document);
         mtrace('mod_documentcompliance: approved document ' . $document->id);
     }
 }

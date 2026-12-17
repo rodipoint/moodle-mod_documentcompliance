@@ -69,7 +69,7 @@ final class report_test extends \advanced_testcase {
         ];
         $manager = document_manager::for_cm(get_coursemodule_from_id('documentcompliance', $activity->cmid));
         $names = [(int) $activity->id => (object) ['name' => $activity->name, 'coursename' => $course->fullname]];
-        $rows = fn(array $statuses, int $userid = 0) => report::rows_for($manager->find($statuses, $userid), $names);
+        $rows = fn(array $statuses, int $userid = 0) => report::rows_for($manager->queries()->find($statuses, $userid), $names);
         return [$rows, $documents, $activity];
     }
 

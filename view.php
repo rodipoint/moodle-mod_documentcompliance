@@ -60,17 +60,18 @@ $event->trigger();
 (new completion_info($course))->set_module_viewed($cm);
 
 $page = new view_page();
-$latestids = $manager->latest_ids();
+$latestids = $manager->queries()->latest_ids();
 $items = $manager->document_set()->items();
 
 if ($permissions->can_submit()) {
     $page->with_checklist(new set_checklist(
         $items,
-        $manager->progress_for_user((int) $USER->id),
+        $manager->queries()->progress_for_user((int) $USER->id),
         $permissions,
         (int) $cm->id
     ));
-    $page->with_my_documents(new documents_table($manager->get_for_user((int) $USER->id), $permissions, $latestids, $items));
+    $mydocuments = $manager->queries()->get_for_user((int) $USER->id);
+    $page->with_my_documents(new documents_table($mydocuments, $permissions, $latestids, $items));
 }
 
 if ($permissions->can_review()) {
@@ -94,14 +95,13 @@ if ($permissions->can_view_report()) {
         $studentid = 0;
     }
     $filter = new status_filter(new moodle_url($pageurl, ['sesskey' => sesskey()]), $selected, $studentnames, $studentid);
-    $documents = $manager->find($selected, $studentid);
+    $documents = $manager->queries()->find($selected, $studentid);
     $page->with_all_documents($filter, new documents_table(
         $documents,
         $permissions,
         $latestids,
         $items,
-        true,
-        $manager->owners($documents)
+        $manager->queries()->owners($documents)
     ));
 }
 

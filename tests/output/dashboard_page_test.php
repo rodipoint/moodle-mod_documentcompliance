@@ -32,6 +32,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[CoversClass(dashboard_page::class)]
+#[CoversClass(listing_page::class)]
 final class dashboard_page_test extends \advanced_testcase {
     /**
      * Rows, choices, and bulk-approve boxes reach the template, with names escaped once.
@@ -61,7 +62,7 @@ final class dashboard_page_test extends \advanced_testcase {
         $query = new dashboard_query([(int) $activity->id], $filter);
         $missing = (new compliance_report($scope->activities()))->missing($query->outline());
         $names = [(int) $student->id => fullname($student), (int) $bea->id => fullname($bea)];
-        $page = new dashboard_page($scope, $filter, $names, new dashboard_listing($query, $missing), 0, $url);
+        $page = new dashboard_page($scope, $filter, $names, new listing_page(new dashboard_listing($query, $missing), 0, $url));
         $PAGE->set_url($url);
         $PAGE->set_context(\context_system::instance());
         $output = $PAGE->get_renderer('mod_documentcompliance');
@@ -114,7 +115,7 @@ final class dashboard_page_test extends \advanced_testcase {
         $roleid = $DB->get_field('role', 'id', ['shortname' => 'teacher']);
         assign_capability('mod/documentcompliance:signoff', CAP_PROHIBIT, $roleid, \context_module::instance($activity->cmid)->id);
         $listing = new dashboard_listing($query, []);
-        $data = (new dashboard_page(new dashboard_scope((int) $teacher->id), $filter, $names, $listing, 0, $url))
+        $data = (new dashboard_page(new dashboard_scope((int) $teacher->id), $filter, $names, new listing_page($listing, 0, $url)))
             ->export_for_template($output);
         $this->assertFalse($data['canapprove']);
     }

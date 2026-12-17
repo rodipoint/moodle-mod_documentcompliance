@@ -82,7 +82,7 @@ final class document_state {
      * @param stdClass $document Document read through sql(); one read without it is shown by its stored status.
      * @return string
      */
-    public static function of(stdClass $document): string {
+    public static function for_document(stdClass $document): string {
         return $document->state ?? $document->status;
     }
 

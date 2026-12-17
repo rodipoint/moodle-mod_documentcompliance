@@ -45,6 +45,18 @@ class course_completion_reset {
     }
 
     /**
+     * Whether a document's expiry resets its owner's completion of the whole course: the activity is set to
+     * renew course completion, and the document is for a required set item.
+     *
+     * @param \stdClass $activity Activity record.
+     * @param \stdClass $document Document record with itemrequired, the required flag of its set item.
+     * @return bool
+     */
+    public static function applies(\stdClass $activity, \stdClass $document): bool {
+        return !empty($activity->coursecompleterenew) && !empty($document->itemrequired);
+    }
+
+    /**
      * Clear the user's completion of every activity in the course and of the course itself.
      *
      * @param int $userid User.

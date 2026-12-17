@@ -39,6 +39,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(view_page::class)]
 #[CoversClass(document_page::class)]
 #[CoversClass(report_page::class)]
+#[CoversClass(listing_page::class)]
 #[CoversClass(index_page::class)]
 final class output_test extends \advanced_testcase {
     /** @var \stdClass Course. */
@@ -274,7 +275,6 @@ final class output_test extends \advanced_testcase {
                 $permissions,
                 [(int) $document->id],
                 $this->items,
-                true,
                 [(int) $this->student->id => $this->student]
             ));
 
@@ -374,7 +374,7 @@ final class output_test extends \advanced_testcase {
             $missing = $filter->notsubmitted
                 ? (new compliance_report([$activity->id => $activity]))->missing($query->outline()) : [];
             $form = new status_filter($url, $filter->statuses, [], 0, $filter);
-            $page = new report_page($form, new dashboard_listing($query, $missing), $activity, $images, 0, $url);
+            $page = new report_page($form, new listing_page(new dashboard_listing($query, $missing), 0, $url), $activity, $images);
             return [$page->export_for_template($this->renderer()), $this->renderer()->render($page)];
         };
 

@@ -28,8 +28,6 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
 
-use core_date;
-use DateTime;
 use html_writer;
 use mod_documentcompliance\local\document_manager;
 use mod_documentcompliance\local\document_set;
@@ -168,10 +166,24 @@ class document_form extends \moodleform {
      * @return array Field name => error message.
      */
     public function validation($data, $files): array {
-        $errors = parent::validation($data, $files);
-        $documentcompliance = $this->_customdata['documentcompliance'];
         $item = $this->_customdata['item'];
+        $errors = parent::validation($data, $files) + $this->validate_details($item, $data) + $this->validate_owner($data);
+        $draftfiles = file_get_drafarea_files((int) ($data['documentfile'] ?? 0));
+        if (empty($draftfiles->list)) {
+            $errors['documentfile'] = get_string('documentfilerequired', 'mod_documentcompliance');
+        }
+        return $errors + $this->validate_expiry($item, $data);
+    }
 
+    /**
+     * Check the name is one the item accepts, and the identity number is given when the item asks for one.
+     *
+     * @param stdClass $item Document set item.
+     * @param array $data Submitted values.
+     * @return array Field name => error message.
+     */
+    private function validate_details(stdClass $item, array $data): array {
+        $errors = [];
         $names = document_set::names_for($item);
         if (count($names) > 1 && !in_array(trim((string) ($data['documentname'] ?? '')), $names, true)) {
             $errors['documentname'] = get_string('required');
@@ -179,34 +191,49 @@ class document_form extends \moodleform {
         if (!empty($item->documentidrequired) && trim((string) ($data['documentid'] ?? '')) === '') {
             $errors['documentid'] = get_string('required');
         }
+        return $errors;
+    }
 
-        if (!empty($this->_customdata['students'])) {
-            if (!array_key_exists((int) ($data['studentid'] ?? 0), $this->_customdata['students'])) {
-                $errors['studentid'] = get_string('required');
-            }
-        } else if (
-            empty($documentcompliance->requiresignoff) && !empty($data['submitbutton'])
-                && empty($data['studentsignoffaccepted'])
-        ) {
-            $errors['studentsignoffaccepted'] = get_string('studentsignoffaccept_required', 'mod_documentcompliance');
+    /**
+     * Check whose document it is: a reviewer uploading for someone must pick one of the students offered,
+     * and an owner submitting without sign-off must certify the document.
+     *
+     * @param array $data Submitted values.
+     * @return array Field name => error message.
+     */
+    private function validate_owner(array $data): array {
+        $students = $this->_customdata['students'] ?? [];
+        if ($students) {
+            return array_key_exists((int) ($data['studentid'] ?? 0), $students) ? [] : ['studentid' => get_string('required')];
         }
-
-        $draftfiles = file_get_drafarea_files((int) ($data['documentfile'] ?? 0));
-        if (empty($draftfiles->list)) {
-            $errors['documentfile'] = get_string('documentfilerequired', 'mod_documentcompliance');
+        $mustcertify = empty($this->_customdata['documentcompliance']->requiresignoff) && !empty($data['submitbutton']);
+        if ($mustcertify && empty($data['studentsignoffaccepted'])) {
+            return ['studentsignoffaccepted' => get_string('studentsignoffaccept_required', 'mod_documentcompliance')];
         }
+        return [];
+    }
 
+    /**
+     * Check the dates, and that a submitted document without a validity period has an expiration date
+     * or is marked as never expiring.
+     *
+     * @param stdClass $item Document set item, which sets the validity period.
+     * @param array $data Submitted values.
+     * @return array Field name => error message.
+     */
+    private function validate_expiry(stdClass $item, array $data): array {
         // Only items without a validity period offer the "never expires" choice, so it's ignored for the others.
         $unlimited = validity::describe($item) === '';
-        if (!$unlimited || empty($data['noexpirationdate'])) {
-            $expirationdate = (int) ($data['expirationdate'] ?? 0);
-            $errors += $this->validate_dates($item, (int) ($data['issuedate'] ?? 0), $expirationdate);
-            // Without a validity period the date starts at today, so this catches a date nobody filled in.
-            $today = validity::end_of_day(\core\di::get(\core\clock::class)->time());
-            if ($unlimited && !empty($data['submitbutton']) && $expirationdate <= $today) {
-                $label = get_string('noexpirationdate', 'mod_documentcompliance');
-                $errors += ['expirationdate' => get_string('expirationdaterequired', 'mod_documentcompliance', $label)];
-            }
+        if ($unlimited && !empty($data['noexpirationdate'])) {
+            return [];
+        }
+        $expirationdate = (int) ($data['expirationdate'] ?? 0);
+        $errors = $this->validate_dates($item, (int) ($data['issuedate'] ?? 0), $expirationdate);
+        // Without a validity period the date starts at today, so this catches a date nobody filled in.
+        $today = validity::end_of_day(\core\di::get(\core\clock::class)->time());
+        if ($unlimited && !empty($data['submitbutton']) && $expirationdate <= $today) {
+            $label = get_string('noexpirationdate', 'mod_documentcompliance');
+            $errors += ['expirationdate' => get_string('expirationdaterequired', 'mod_documentcompliance', $label)];
         }
         return $errors;
     }
@@ -274,9 +301,7 @@ class document_form extends \moodleform {
             // No credential issued up to today can expire after today + the validity period, so the year list stops there.
             $today = \core\di::get(\core\clock::class)->time();
             $latest = validity::max_expiration($item, $today);
-            $latestdate = new DateTime('@' . $latest);
-            $latestdate->setTimezone(core_date::get_user_timezone_object());
-            $options['stopyear'] = max((int) $latestdate->format('Y'), (int) userdate($today, '%Y'));
+            $options['stopyear'] = max(validity::year_of($latest), validity::year_of($today));
         }
         $mform->addElement('date_selector', 'expirationdate', get_string('expirationdate', 'mod_documentcompliance'), $options);
 

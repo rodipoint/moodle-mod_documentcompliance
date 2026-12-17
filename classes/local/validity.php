@@ -99,6 +99,18 @@ final class validity {
     }
 
     /**
+     * The calendar year a time falls in, in the current user's timezone.
+     *
+     * @param int $timestamp Time.
+     * @return int Year, e.g. 2026.
+     */
+    public static function year_of(int $timestamp): int {
+        $date = new DateTime('@' . $timestamp);
+        $date->setTimezone(core_date::get_user_timezone_object());
+        return (int) $date->format('Y');
+    }
+
+    /**
      * Move a timestamp to 23:59:59 on the same day in a user's timezone,
      * so a credential stays valid for the whole of its expiration day.
      *

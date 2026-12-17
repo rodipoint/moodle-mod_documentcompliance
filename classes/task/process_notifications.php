@@ -106,9 +106,9 @@ class process_notifications extends \core\task\scheduled_task {
      * @return int How many were finalized.
      */
     private function finalize_pending_approvals(document_manager $manager): int {
-        $pending = $manager->find([status::PENDING_APPROVAL]);
+        $pending = $manager->queries()->find([status::PENDING_APPROVAL]);
         foreach ($pending as $document) {
-            $manager->finalize_approval($document);
+            $manager->review()->finalize_approval($document);
         }
         return count($pending);
     }

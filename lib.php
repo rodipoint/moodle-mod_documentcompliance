@@ -23,6 +23,7 @@
  */
 
 use mod_documentcompliance\completion\custom_completion;
+use mod_documentcompliance\local\document_files;
 use mod_documentcompliance\local\document_manager;
 use mod_documentcompliance\local\document_set;
 use mod_documentcompliance\local\permissions;
@@ -228,12 +229,11 @@ function documentcompliance_pluginfile($course, $cm, $context, $filearea, $args,
         return false;
     }
 
-    $filename = array_pop($args);
+    $filename = (string) array_pop($args);
     if ($filearea === preview_image::FILEAREA) {
-        $original = preview_image::original((int) $context->id, $documentid, (string) $filename);
         // Making a preview can take a moment; don't hold up the user's other requests meanwhile.
         \core\session\manager::write_close();
-        $preview = $original ? preview_image::get($original) : null;
+        $preview = preview_image::for_address((int) $context->id, $documentid, $filename);
         if (!$preview) {
             return false;
         }
@@ -241,9 +241,8 @@ function documentcompliance_pluginfile($course, $cm, $context, $filearea, $args,
         // a day because it is personal data. (Moodle's 'immutable' option would make that 90 days.)
         send_stored_file($preview, DAYSECS, 0, false, ['cacheability' => 'private'] + $options);
     }
-    $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
-    $file = get_file_storage()->get_file($context->id, 'mod_documentcompliance', $filearea, $documentid, $filepath, $filename);
-    if (!$file || $file->is_directory()) {
+    $file = (new document_files((int) $context->id))->get($documentid, $args, $filename);
+    if (!$file) {
         return false;
     }
     send_stored_file($file, 0, 0, $forcedownload, $options);

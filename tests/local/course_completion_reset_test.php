@@ -28,6 +28,22 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(course_completion_reset::class)]
 final class course_completion_reset_test extends \advanced_testcase {
     /**
+     * Expiry resets course completion only when the activity renews it and the document's item is required.
+     */
+    public function test_applies(): void {
+        $renews = (object) ['coursecompleterenew' => 1];
+        $keeps = (object) ['coursecompleterenew' => 0];
+        $required = (object) ['itemrequired' => 1];
+        $optional = (object) ['itemrequired' => 0];
+
+        $this->assertTrue(course_completion_reset::applies($renews, $required));
+        $this->assertFalse(course_completion_reset::applies($renews, $optional));
+        $this->assertFalse(course_completion_reset::applies($keeps, $required));
+        // A document read without its item's flag never triggers a reset.
+        $this->assertFalse(course_completion_reset::applies($renews, (object) []));
+    }
+
+    /**
      * Only the given user's completion in the given course is removed.
      */
     public function test_reset(): void {

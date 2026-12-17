@@ -45,7 +45,6 @@ class mod_documentcompliance_mod_form extends moodleform_mod {
      * Defines forms elements
      */
     public function definition() {
-        global $CFG;
         $mform = $this->_form;
         $config = get_config('mod_documentcompliance');
 
@@ -233,15 +232,25 @@ class mod_documentcompliance_mod_form extends moodleform_mod {
                 $errors['itemvaliditygroup[' . $row . ']'] = get_string('invalidvalidityperiod', 'mod_documentcompliance');
             }
         }
-        if ($this->_instance) {
-            $set = document_set::for_activity((int) $this->_instance);
-            $kept = array_map(fn(\stdClass $item): int => (int) $item->id, $items);
-            foreach (($data['itemid'] ?? []) as $row => $itemid) {
-                $itemid = (int) $itemid;
-                if ($itemid && !in_array($itemid, $kept, true) && $set->has_documents($itemid)) {
-                    $name = s($set->get($itemid)->name);
-                    $errors['itemname[' . $row . ']'] = get_string('itemhasdocuments', 'mod_documentcompliance', $name);
-                }
+        return $errors + ($this->_instance ? $this->validate_removed_items($data, $items) : []);
+    }
+
+    /**
+     * Refuse to remove a document from the set once students have uploaded it.
+     *
+     * @param array $data Submitted values, with itemid, the saved id of each row (0 for a new row).
+     * @param \stdClass[] $items The rows that are kept.
+     * @return array Field name => error message.
+     */
+    private function validate_removed_items(array $data, array $items): array {
+        $errors = [];
+        $set = document_set::for_activity((int) $this->_instance);
+        $kept = array_map(fn(\stdClass $item): int => (int) $item->id, $items);
+        foreach (($data['itemid'] ?? []) as $row => $itemid) {
+            $itemid = (int) $itemid;
+            if ($itemid && !in_array($itemid, $kept, true) && $set->has_documents($itemid)) {
+                $name = s($set->get($itemid)->name);
+                $errors['itemname[' . $row . ']'] = get_string('itemhasdocuments', 'mod_documentcompliance', $name);
             }
         }
         return $errors;

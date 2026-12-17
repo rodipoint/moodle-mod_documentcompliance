@@ -33,6 +33,7 @@ use mod_documentcompliance\local\document_state;
 use mod_documentcompliance\local\pdfjs;
 use mod_documentcompliance\local\report_download;
 use mod_documentcompliance\local\status;
+use mod_documentcompliance\output\listing_page;
 use mod_documentcompliance\output\report_page;
 use mod_documentcompliance\output\status_filter;
 
@@ -101,6 +102,7 @@ if ($download !== '') {
     $lines = $filter->describe([$activity->id => $activity], $students[$studentid] ?? '');
     (new report_download($compliance, [$activity->id => $activity], $query->all(), $missing, $lines))
         ->send($download, $filename, $groupby, $filter->images);
+    die();
 }
 
 $filterform = new status_filter(
@@ -111,7 +113,7 @@ $filterform = new status_filter(
     $filter
 );
 $listing = new dashboard_listing($query, $missing);
-$reportpage = new report_page($filterform, $listing, $activity, $filter->images, $page, $pageurl);
+$reportpage = new report_page($filterform, new listing_page($listing, $page, $pageurl), $activity, $filter->images);
 if ($filter->images) {
     $PAGE->requires->js_call_amd('mod_documentcompliance/pdfviewer', 'initPreviews', [pdfjs::urls()]);
 }

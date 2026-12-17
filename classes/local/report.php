@@ -87,7 +87,7 @@ class report {
                 'requirement' => self::requirement($document, $items),
                 'documentname' => (string) $document->documentname,
                 'documentid' => (string) ($document->documentid ?? ''),
-                'status' => document_state::label(document_state::of($document)),
+                'status' => document_state::label(document_state::for_document($document)),
                 'issuedate' => $document->issuedate ? userdate($document->issuedate, $dateformat) : '',
                 'expirationdate' => $document->expirationdate ? userdate($document->expirationdate, $dateformat) : '',
                 'reviewer' => $reviewer ? fullname($reviewer) : '',

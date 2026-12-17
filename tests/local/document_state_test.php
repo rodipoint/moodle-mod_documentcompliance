@@ -135,8 +135,8 @@ final class document_state_test extends \advanced_testcase {
         $this->assertSame($labels, array_unique($labels));
         $this->assertContains('Expiring', $labels);
         $this->assertSame([], array_diff(status::all(), document_state::all()));
-        $this->assertSame('draft', document_state::of((object) ['status' => 'draft']));
-        $this->assertSame('replaced', document_state::of((object) ['status' => 'approved', 'state' => 'replaced']));
+        $this->assertSame('draft', document_state::for_document((object) ['status' => 'draft']));
+        $this->assertSame('replaced', document_state::for_document((object) ['status' => 'approved', 'state' => 'replaced']));
     }
 
     /**
@@ -184,6 +184,6 @@ final class document_state_test extends \advanced_testcase {
     private function states(\stdClass $activity, array $states, int $now = self::NOW): array {
         global $DB;
         [$sql, $params] = document_state::sql('d.documentcompliance = :activity', ['activity' => $activity->id], $now, $states);
-        return array_map(document_state::of(...), $DB->get_records_sql($sql . ' ORDER BY s.id', $params));
+        return array_map(document_state::for_document(...), $DB->get_records_sql($sql . ' ORDER BY s.id', $params));
     }
 }

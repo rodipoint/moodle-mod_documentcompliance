@@ -43,13 +43,14 @@ class downloads implements \renderable, \templatable {
      * Constructor.
      *
      * @param moodle_url $url The page with its filter, which the downloads keep.
-     * @param bool $hasfiles Whether to offer the uploaded files; the page must handle the POST action 'export'.
+     * @param moodle_url|null $filesurl Where to post the request for the uploaded files (the page must handle
+     *     the POST action 'export'), or null not to offer them.
      */
     public function __construct(
         /** @var moodle_url The page with its filter. */
         private readonly moodle_url $url,
-        /** @var bool Whether to offer the uploaded files. */
-        private readonly bool $hasfiles = false,
+        /** @var moodle_url|null Where to post the request for the uploaded files, or null not to offer them. */
+        private readonly ?moodle_url $filesurl = null,
     ) {
     }
 
@@ -72,8 +73,8 @@ class downloads implements \renderable, \templatable {
                 ['value' => compliance_report::BY_STUDENT, 'label' => get_string('pdfbystudent', 'mod_documentcompliance')],
                 ['value' => compliance_report::BY_COURSE, 'label' => get_string('pdfbycourse', 'mod_documentcompliance')],
             ],
-            'hasfiles' => $this->hasfiles,
-            'filesurl' => $this->url->out(false),
+            'hasfiles' => $this->filesurl !== null,
+            'filesurl' => $this->filesurl?->out(false),
             'sesskey' => sesskey(),
             'uniqid' => \html_writer::random_id('documentcompliance-downloads'),
         ];

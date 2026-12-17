@@ -106,7 +106,7 @@ final class status {
      *     finished, so its owner may upload its replacement before it expires.
      * @return string[]
      */
-    public static function in_progress(bool $requiresignoff = true): array {
+    public static function in_progress(bool $requiresignoff): array {
         $statuses = [self::DRAFT, self::SUBMITTED, self::PENDING_APPROVAL, self::REJECTED];
         return array_values(array_diff($statuses, self::accepted($requiresignoff)));
     }

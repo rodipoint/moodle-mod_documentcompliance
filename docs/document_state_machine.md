@@ -12,7 +12,8 @@ A document always shows exactly one state. Six are **stored** in its `status` co
 |---|---|
 | Stored statuses | `classes/local/status.php` |
 | Calculated states, and the SQL every list uses | `classes/local/document_state.php` |
-| Changes of status | `classes/local/document_manager.php` |
+| Changes of status by the student (draft, submit, delete) | `classes/local/document_actions.php` |
+| Changes of status by a reviewer (approve, reject, finalize) | `classes/local/document_review.php` |
 | Warnings and expiry | `classes/local/expiry_processor.php` |
 
 ## Diagram

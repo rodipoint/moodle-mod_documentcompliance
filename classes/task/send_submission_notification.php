@@ -53,7 +53,8 @@ class send_submission_notification extends \core\task\adhoc_task {
         }
         $cm = get_coursemodule_from_instance('documentcompliance', $document->documentcompliance, 0, false, MUST_EXIST);
         $manager = document_manager::for_cm($cm);
-        if (empty($manager->get_activity()->notifysubmission) || $manager->was_notified($document, self::NOTIFICATION_TYPE)) {
+        $alreadysent = $manager->notifications()->was_sent($document, self::NOTIFICATION_TYPE);
+        if (empty($manager->get_activity()->notifysubmission) || $alreadysent) {
             return;
         }
 
@@ -63,7 +64,7 @@ class send_submission_notification extends \core\task\adhoc_task {
             $notifier->submission($document, $reviewer);
         }
         mtrace('mod_documentcompliance: told ' . count($reviewers) . ' reviewer(s) about document ' . $document->id);
-        $manager->record_notification($document, self::NOTIFICATION_TYPE);
+        $manager->notifications()->record($document, self::NOTIFICATION_TYPE);
     }
 
     /**

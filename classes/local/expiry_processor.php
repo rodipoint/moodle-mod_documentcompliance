@@ -71,15 +71,14 @@ class expiry_processor {
         $activity = $this->manager->get_activity();
         $documents = $this->expiring($now);
         foreach ($documents as $document) {
-            $resets = !empty($activity->coursecompleterenew) && !empty($document->itemrequired);
             if ((int) $document->expirationdate < $now) {
-                $this->expire($document, $now, $resets);
+                $this->expire($document, $now);
                 continue;
             }
             $warn = !empty($activity->notifyexpiry) && empty($document->warned)
                 && $document->state === document_state::EXPIRING;
-            if ($warn && $this->manager->notifier()->expiry($document, $now, $resets)) {
-                $this->manager->record_notification($document, self::NOTIFICATION_TYPE);
+            if ($warn && $this->manager->notifier()->expiry($document, $now)) {
+                $this->manager->notifications()->record($document, self::NOTIFICATION_TYPE);
             }
         }
         return count($documents);
@@ -122,13 +121,13 @@ class expiry_processor {
      *
      * The status changes first, so that what is left tells whether the owner is still covered, even when
      * several of their documents for the item expire in the same run.
+     * The owner's completion of the whole course is reset too when {@see course_completion_reset::applies()}
+     * and they have no other valid document for the item.
      *
-     * @param stdClass $document Document past its expiration date.
+     * @param stdClass $document Document past its expiration date, with itemrequired.
      * @param int $now Current time.
-     * @param bool $resets Whether to reset the owner's completion of the whole course if they have no other
-     *     valid document for the item.
      */
-    private function expire(stdClass $document, int $now, bool $resets): void {
+    private function expire(stdClass $document, int $now): void {
         global $DB;
         $DB->update_record(document_manager::TABLE, (object) [
             'id' => $document->id,
@@ -139,12 +138,12 @@ class expiry_processor {
         $userid = (int) $document->userid;
         $provided = $this->manager->document_set()->provided_ids($userid, !empty($activity->requiresignoff));
         $uncovered = !in_array((int) $document->itemid, $provided, true);
-        if ($uncovered && $resets) {
+        if ($uncovered && course_completion_reset::applies($activity, $document)) {
             $this->reset->reset($userid);
         }
         $this->manager->refresh_completion($userid);
-        if ($uncovered && !empty($activity->notifyexpired) && $this->manager->notifier()->expired($document, $now, $resets)) {
-            $this->manager->record_notification($document, self::EXPIRED_TYPE);
+        if ($uncovered && !empty($activity->notifyexpired) && $this->manager->notifier()->expired($document, $now)) {
+            $this->manager->notifications()->record($document, self::EXPIRED_TYPE);
         }
     }
 }

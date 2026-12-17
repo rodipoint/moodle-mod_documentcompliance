@@ -33,6 +33,12 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[CoversClass(document_manager::class)]
+#[CoversClass(document_queries::class)]
+#[CoversClass(document_actions::class)]
+#[CoversClass(document_review::class)]
+#[CoversClass(document_events::class)]
+#[CoversClass(document_files::class)]
+#[CoversClass(notification_log::class)]
 final class document_manager_test extends \advanced_testcase {
     /** @var int Frozen current time. */
     private const NOW = 1750000000;
@@ -169,7 +175,7 @@ final class document_manager_test extends \advanced_testcase {
         $this->setUser($this->student);
         $sink = $this->redirectEvents();
         $data = $this->form_data(['documentid' => '']);
-        $document = $this->manager()->create((int) $this->student->id, $this->firstaid, $data, false);
+        $document = $this->manager()->actions()->create((int) $this->student->id, $this->firstaid, $data, false);
         $events = $sink->get_events();
         $sink->close();
 
@@ -188,7 +194,7 @@ final class document_manager_test extends \advanced_testcase {
     public function test_create_submitted(): void {
         $this->setUser($this->student);
         $sink = $this->redirectEvents();
-        $document = $this->manager()->create((int) $this->student->id, $this->firstaid, $this->form_data(), true);
+        $document = $this->manager()->actions()->create((int) $this->student->id, $this->firstaid, $this->form_data(), true);
         $events = array_values(array_filter($sink->get_events(), fn($e) => $e instanceof document_submitted));
         $sink->close();
 
@@ -210,7 +216,7 @@ final class document_manager_test extends \advanced_testcase {
         ]);
         $this->setUser($this->student);
         $items = document_set::for_activity((int) $activity->id)->items();
-        $this->manager($activity)->create((int) $this->student->id, reset($items), $this->form_data(), true);
+        $this->manager($activity)->actions()->create((int) $this->student->id, reset($items), $this->form_data(), true);
         $this->assertSame(0, $this->queued(send_submission_notification::class));
     }
 
@@ -220,7 +226,7 @@ final class document_manager_test extends \advanced_testcase {
     public function test_create_approved(): void {
         $this->setUser($this->teacher);
         $sink = $this->redirectEvents();
-        $document = $this->manager()->create_approved(
+        $document = $this->manager()->actions()->create_approved(
             (int) $this->student->id,
             $this->firstaid,
             $this->form_data(),
@@ -255,7 +261,7 @@ final class document_manager_test extends \advanced_testcase {
             'signofftime' => self::NOW - 10,
         ]);
         $this->setUser($this->student);
-        $updated = $this->manager()->update($document, $this->form_data(['documentname' => 'EMT-P']), true);
+        $updated = $this->manager()->actions()->update($document, $this->form_data(['documentname' => 'EMT-P']), true);
 
         $this->assertSame(status::SUBMITTED, $updated->status);
         $this->assertSame('EMT-P', $updated->documentname);
@@ -275,7 +281,7 @@ final class document_manager_test extends \advanced_testcase {
             'signoffcomment' => 'Blurred',
         ]);
         $this->setUser($this->student);
-        $updated = $this->manager()->update($document, $this->form_data(['documentfile' => 0]), false);
+        $updated = $this->manager()->actions()->update($document, $this->form_data(['documentfile' => 0]), false);
         $this->assertSame(status::DRAFT, $updated->status);
         $this->assertSame('Blurred', $updated->signoffcomment);
         $this->assertCount(0, $this->files($updated));
@@ -292,7 +298,7 @@ final class document_manager_test extends \advanced_testcase {
         ]);
         $this->setUser($this->teacher);
         $sink = $this->redirectEvents();
-        $corrected = $this->manager()->correct($document, (object) [
+        $corrected = $this->manager()->review()->correct($document, (object) [
             'documentname' => 'Corrected',
             'documentid' => '',
             'issuedate' => 0,
@@ -320,7 +326,7 @@ final class document_manager_test extends \advanced_testcase {
         $this->setUser($this->teacher);
         $sink = $this->redirectEvents();
         $messages = $this->redirectMessages();
-        $decided = $this->manager()->decide($document, true, 'Fine', (int) $this->teacher->id);
+        $decided = $this->manager()->review()->decide($document, true, 'Fine', (int) $this->teacher->id);
         $events = array_values(array_filter($sink->get_events(), fn($e) => $e instanceof document_approved));
         $sink->close();
 
@@ -344,13 +350,13 @@ final class document_manager_test extends \advanced_testcase {
         $sink = $this->redirectEvents();
         $messages = $this->redirectMessages();
         $manager = $this->manager();
-        $decided = $manager->decide($document, false, 'Expired license', (int) $this->teacher->id);
+        $decided = $manager->review()->decide($document, false, 'Expired license', (int) $this->teacher->id);
         $events = array_values(array_filter($sink->get_events(), fn($e) => $e instanceof document_rejected));
         $sink->close();
 
         $this->assertSame(status::REJECTED, $decided->status);
         $this->assertCount(1, $events);
-        $this->assertTrue($manager->was_notified($decided, 'rejected'));
+        $this->assertTrue($manager->notifications()->was_sent($decided, 'rejected'));
         $this->assertSame(1, $messages->count());
         $message = $messages->get_messages()[0];
         $this->assertSame((int) $this->student->id, (int) $message->useridto);
@@ -371,7 +377,7 @@ final class document_manager_test extends \advanced_testcase {
             'userid' => $this->student->id,
         ]);
         $messages = $this->redirectMessages();
-        $this->manager($activity)->decide($document, false, 'No', (int) $this->teacher->id);
+        $this->manager($activity)->review()->decide($document, false, 'No', (int) $this->teacher->id);
         $this->assertSame(0, $messages->count());
     }
 
@@ -387,10 +393,10 @@ final class document_manager_test extends \advanced_testcase {
         ]);
         $messages = $this->redirectMessages();
         $manager = $this->manager();
-        $approved = $manager->finalize_approval($document);
+        $approved = $manager->review()->finalize_approval($document);
 
         $this->assertSame(status::APPROVED, $approved->status);
-        $this->assertTrue($manager->was_notified($approved, 'approved'));
+        $this->assertTrue($manager->notifications()->was_sent($approved, 'approved'));
         $this->assertSame(1, $messages->count());
         $this->assertSame(COMPLETION_COMPLETE, $this->completion_state((int) $this->student->id));
     }
@@ -406,10 +412,10 @@ final class document_manager_test extends \advanced_testcase {
         ]);
         $this->plugin_generator()->create_document_file($document);
         $manager = $this->manager();
-        $manager->record_notification($document, 'submission');
+        $manager->notifications()->record($document, 'submission');
 
         $sink = $this->redirectEvents();
-        $manager->delete($document, (int) $this->student->id);
+        $manager->actions()->delete($document, (int) $this->student->id);
         $events = array_values(array_filter($sink->get_events(), fn($e) => $e instanceof document_deleted));
         $sink->close();
 
@@ -427,9 +433,9 @@ final class document_manager_test extends \advanced_testcase {
         $document = $this->plugin_generator()->create_document(
             ['documentcompliance' => $other->id, 'userid' => $this->student->id]
         );
-        $this->assertSame((int) $document->id, (int) $this->manager($other)->get((int) $document->id)->id);
+        $this->assertSame((int) $document->id, (int) $this->manager($other)->queries()->get((int) $document->id)->id);
         $this->expectException(\dml_missing_record_exception::class);
-        $this->manager()->get((int) $document->id);
+        $this->manager()->queries()->get((int) $document->id);
     }
 
     /**
@@ -452,25 +458,26 @@ final class document_manager_test extends \advanced_testcase {
         ]);
         $manager = $this->manager();
 
-        $this->assertSame([(int) $new->id, (int) $old->id], array_keys($manager->get_for_user((int) $this->student->id)));
-        $this->assertSame([], $manager->find([]));
+        $queries = $manager->queries();
+        $this->assertSame([(int) $new->id, (int) $old->id], array_keys($queries->get_for_user((int) $this->student->id)));
+        $this->assertSame([], $manager->queries()->find([]));
         $this->assertEqualsCanonicalizing(
             [$new->id, $theirs->id],
-            array_keys($manager->find([status::SUBMITTED, status::APPROVED]))
+            array_keys($manager->queries()->find([status::SUBMITTED, status::APPROVED]))
         );
-        $this->assertSame([(int) $theirs->id], array_keys($manager->find([status::APPROVED], (int) $other->id)));
-        $this->assertSame([], $manager->find([status::APPROVED], (int) $this->student->id));
+        $this->assertSame([(int) $theirs->id], array_keys($manager->queries()->find([status::APPROVED], (int) $other->id)));
+        $this->assertSame([], $manager->queries()->find([status::APPROVED], (int) $this->student->id));
 
-        $this->assertEqualsCanonicalizing([$this->student->id, $other->id], array_keys($manager->owners([$old, $new, $theirs])));
-        $this->assertSame([], $manager->owners([]));
+        $this->assertEqualsCanonicalizing([$this->student->id, $other->id], array_keys($queries->owners([$old, $new, $theirs])));
+        $this->assertSame([], $manager->queries()->owners([]));
 
-        $this->assertEqualsCanonicalizing([(int) $new->id, (int) $theirs->id], $manager->latest_ids());
-        $this->assertTrue($manager->is_latest($new));
-        $this->assertFalse($manager->is_latest($old));
+        $this->assertEqualsCanonicalizing([(int) $new->id, (int) $theirs->id], $manager->queries()->latest_ids());
+        $this->assertTrue($manager->queries()->is_latest($new));
+        $this->assertFalse($manager->queries()->is_latest($old));
 
-        $this->assertFalse($manager->can_start_new((int) $this->student->id, (int) $this->firstaid->id));
-        $this->assertTrue($manager->can_start_new((int) $this->student->id, (int) $this->emt->id));
-        $this->assertTrue($manager->can_start_new((int) $other->id, (int) $this->firstaid->id));
+        $this->assertFalse($manager->queries()->can_start_new((int) $this->student->id, (int) $this->firstaid->id));
+        $this->assertTrue($manager->queries()->can_start_new((int) $this->student->id, (int) $this->emt->id));
+        $this->assertTrue($manager->queries()->can_start_new((int) $other->id, (int) $this->firstaid->id));
         $this->assertSame($this->activity->id, $manager->get_activity()->id);
         $this->assertSame(1, document_manager::file_options()['maxfiles']);
     }
@@ -488,9 +495,9 @@ final class document_manager_test extends \advanced_testcase {
         ];
         $manager = $this->manager();
         $this->plugin_generator()->create_document($base + ['status' => status::SUBMITTED]);
-        $this->assertTrue($manager->can_start_new((int) $this->student->id, (int) $this->firstaid->id));
+        $this->assertTrue($manager->queries()->can_start_new((int) $this->student->id, (int) $this->firstaid->id));
         $this->plugin_generator()->create_document($base + ['status' => status::DRAFT]);
-        $this->assertFalse($manager->can_start_new((int) $this->student->id, (int) $this->firstaid->id));
+        $this->assertFalse($manager->queries()->can_start_new((int) $this->student->id, (int) $this->firstaid->id));
     }
 
     /**
@@ -502,10 +509,10 @@ final class document_manager_test extends \advanced_testcase {
             'userid' => $this->student->id,
         ]);
         $manager = $this->manager();
-        $this->assertFalse($manager->was_notified($document, 'expiry'));
-        $manager->record_notification($document, 'expiry');
-        $this->assertTrue($manager->was_notified($document, 'expiry'));
-        $this->assertFalse($manager->was_notified($document, 'submission'));
+        $this->assertFalse($manager->notifications()->was_sent($document, 'expiry'));
+        $manager->notifications()->record($document, 'expiry');
+        $this->assertTrue($manager->notifications()->was_sent($document, 'expiry'));
+        $this->assertFalse($manager->notifications()->was_sent($document, 'submission'));
     }
 
     /**
@@ -520,18 +527,18 @@ final class document_manager_test extends \advanced_testcase {
         $manager = $this->manager();
 
         // A newer EMT document does not make the First aid one stale.
-        $this->assertTrue($manager->is_latest($firstaid));
-        $this->assertFalse($manager->is_latest($oldemt));
-        $this->assertTrue($manager->is_latest($newemt));
-        $progress = $manager->progress_for_user((int) $this->student->id);
+        $this->assertTrue($manager->queries()->is_latest($firstaid));
+        $this->assertFalse($manager->queries()->is_latest($oldemt));
+        $this->assertTrue($manager->queries()->is_latest($newemt));
+        $progress = $manager->queries()->progress_for_user((int) $this->student->id);
         $this->assertEqualsCanonicalizing([(int) $this->firstaid->id, (int) $this->emt->id], array_keys($progress));
         $this->assertSame($firstaid->id, $progress[$this->firstaid->id]->current->id);
         $this->assertNull($progress[$this->firstaid->id]->inprogress);
         $this->assertNull($progress[$this->emt->id]->current);
         $this->assertSame($newemt->id, $progress[$this->emt->id]->inprogress->id);
-        $this->assertSame([], $manager->progress_for_user((int) $this->teacher->id));
+        $this->assertSame([], $manager->queries()->progress_for_user((int) $this->teacher->id));
 
-        $this->assertTrue($manager->can_start_new((int) $this->student->id, (int) $this->firstaid->id));
+        $this->assertTrue($manager->queries()->can_start_new((int) $this->student->id, (int) $this->firstaid->id));
     }
 
     /**
@@ -549,17 +556,18 @@ final class document_manager_test extends \advanced_testcase {
         );
         $new = $this->plugin_generator()->create_document($base + ['status' => status::SUBMITTED]);
         $manager = $this->manager();
-        $progress = $manager->progress_for_user((int) $this->student->id)[$this->firstaid->id];
+        $progress = $manager->queries()->progress_for_user((int) $this->student->id)[$this->firstaid->id];
         $this->assertSame([$old->id, $new->id], [$progress->current->id, $progress->inprogress->id]);
-        $this->assertSame(document_state::EXPIRING, $manager->state_of($old));
-        $this->assertSame([(int) $old->id], array_keys($manager->find([document_state::EXPIRING])));
+        $this->assertSame(document_state::EXPIRING, $manager->queries()->state_of($old));
+        $this->assertSame([(int) $old->id], array_keys($manager->queries()->find([document_state::EXPIRING])));
 
         $DB->set_field(document_manager::TABLE, 'status', status::APPROVED, ['id' => $new->id]);
-        $progress = $manager->progress_for_user((int) $this->student->id)[$this->firstaid->id];
+        $progress = $manager->queries()->progress_for_user((int) $this->student->id)[$this->firstaid->id];
         $this->assertSame($new->id, $progress->current->id);
         $this->assertNull($progress->inprogress);
-        $this->assertSame(document_state::REPLACED, $manager->state_of($old));
-        $this->assertSame([(int) $old->id], array_keys($manager->find([document_state::REPLACED], (int) $this->student->id)));
+        $this->assertSame(document_state::REPLACED, $manager->queries()->state_of($old));
+        $replaced = $manager->queries()->find([document_state::REPLACED], (int) $this->student->id);
+        $this->assertSame([(int) $old->id], array_keys($replaced));
     }
 
     /**
@@ -568,11 +576,12 @@ final class document_manager_test extends \advanced_testcase {
     public function test_create_document_names(): void {
         $this->setUser($this->student);
         $manager = $this->manager();
-        $emt = $manager->create((int) $this->student->id, $this->emt, $this->form_data(['documentname' => ' EMT-P ']), false);
+        $actions = $manager->actions();
+        $emt = $actions->create((int) $this->student->id, $this->emt, $this->form_data(['documentname' => ' EMT-P ']), false);
         $this->assertSame('EMT-P', $emt->documentname);
         $this->assertSame((int) $this->emt->id, (int) $emt->itemid);
 
-        $firstaid = $manager->create((int) $this->student->id, $this->firstaid, $this->form_data(['documentname' => 'X']), false);
+        $firstaid = $actions->create((int) $this->student->id, $this->firstaid, $this->form_data(['documentname' => 'X']), false);
         $this->assertSame('First aid', $firstaid->documentname);
     }
 
@@ -583,7 +592,8 @@ final class document_manager_test extends \advanced_testcase {
         $this->setUser($this->student);
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessage(get_string('invaliddocumentname', 'mod_documentcompliance'));
-        $this->manager()->create((int) $this->student->id, $this->emt, $this->form_data(['documentname' => 'Paramedic']), true);
+        $data = $this->form_data(['documentname' => 'Paramedic']);
+        $this->manager()->actions()->create((int) $this->student->id, $this->emt, $data, true);
     }
 
     /**
@@ -595,6 +605,6 @@ final class document_manager_test extends \advanced_testcase {
         $this->setUser($this->student);
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessage(get_string('invaliditem', 'mod_documentcompliance'));
-        $this->manager()->create((int) $this->student->id, reset($items), $this->form_data(), true);
+        $this->manager()->actions()->create((int) $this->student->id, reset($items), $this->form_data(), true);
     }
 }

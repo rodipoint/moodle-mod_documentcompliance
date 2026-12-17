@@ -70,7 +70,8 @@ class bulk_approver {
         $approved = 0;
         foreach ($DB->get_records_select(document_manager::TABLE, 'id ' . $insql, $params) as $document) {
             if ($this->can_approve($document)) {
-                $this->manager((int) $document->documentcompliance)->decide($document, true, '', $this->scope->get_userid());
+                $review = $this->manager((int) $document->documentcompliance)->review();
+                $review->decide($document, true, '', $this->scope->get_userid());
                 $approved++;
             }
         }

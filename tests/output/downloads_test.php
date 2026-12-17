@@ -42,7 +42,7 @@ final class downloads_test extends \advanced_testcase {
         );
         $PAGE->set_url($url);
         $output = $PAGE->get_renderer('mod_documentcompliance');
-        $data = (new downloads($url, $hasfiles))->export_for_template($output);
+        $data = (new downloads($url, $hasfiles ? $url : null))->export_for_template($output);
         return [$data, $output->render_from_template('mod_documentcompliance/downloads', $data)];
     }
 

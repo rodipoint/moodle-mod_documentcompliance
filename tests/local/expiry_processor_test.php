@@ -119,8 +119,8 @@ final class expiry_processor_test extends \advanced_testcase {
         $this->assertSame(1, $processor->process(self::NOW));
         $this->assertSame(1, $processor->process(self::NOW));
         $this->assertSame(1, $sink->count());
-        $this->assertTrue($manager->was_notified($soon, expiry_processor::NOTIFICATION_TYPE));
-        $this->assertFalse($manager->was_notified($later, expiry_processor::NOTIFICATION_TYPE));
+        $this->assertTrue($manager->notifications()->was_sent($soon, expiry_processor::NOTIFICATION_TYPE));
+        $this->assertFalse($manager->notifications()->was_sent($later, expiry_processor::NOTIFICATION_TYPE));
         foreach ([$soon, $later, $undated] as $document) {
             $this->assertSame(status::APPROVED, $this->status_of($document));
         }
@@ -146,7 +146,7 @@ final class expiry_processor_test extends \advanced_testcase {
         set_config('mod_documentcompliance_expirynotification_disable', 1, 'message');
         $processor->process(self::NOW);
         $this->assertDebuggingCalled();
-        $this->assertFalse($manager->was_notified($document, expiry_processor::NOTIFICATION_TYPE));
+        $this->assertFalse($manager->notifications()->was_sent($document, expiry_processor::NOTIFICATION_TYPE));
     }
 
     /**
@@ -161,7 +161,7 @@ final class expiry_processor_test extends \advanced_testcase {
             $processor->process($now);
         }
         $this->assertSame(['expirynotification', 'expirednotification'], array_column($sink->get_messages(), 'eventtype'));
-        $this->assertTrue($manager->was_notified($document, expiry_processor::EXPIRED_TYPE));
+        $this->assertTrue($manager->notifications()->was_sent($document, expiry_processor::EXPIRED_TYPE));
     }
 
     /**
@@ -207,7 +207,7 @@ final class expiry_processor_test extends \advanced_testcase {
         $processor->process(self::NOW);
         $this->assertDebuggingCalled();
         $this->assertSame(status::EXPIRED, $this->status_of($document));
-        $this->assertFalse($manager->was_notified($document, expiry_processor::EXPIRED_TYPE));
+        $this->assertFalse($manager->notifications()->was_sent($document, expiry_processor::EXPIRED_TYPE));
     }
 
     /**

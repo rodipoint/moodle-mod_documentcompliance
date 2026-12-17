@@ -145,6 +145,8 @@ class document_image {
     private static function run(array $command): bool {
         $null = ['file', '/dev/null', 'w'];
         $process = proc_open($command, [['file', '/dev/null', 'r'], $null, $null], $pipes);
+        // Every descriptor is a file, so proc_open() opens no pipes: $pipes is only there because the call requires it.
+        unset($pipes);
         if (!$process) {
             return false;
         }

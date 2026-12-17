@@ -107,6 +107,20 @@ final class validity_test extends \advanced_testcase {
     }
 
     /**
+     * year_of() reads the year in the current user's timezone.
+     */
+    public function test_year_of(): void {
+        $this->resetAfterTest();
+        $newyear = (new \DateTime('2026-01-01 02:00', new \DateTimeZone('UTC')))->getTimestamp();
+
+        $this->setUser($this->getDataGenerator()->create_user(['timezone' => 'Europe/London']));
+        $this->assertSame(2026, validity::year_of($newyear));
+        // Two in the morning UTC on New Year's Day is still the evening before in New York.
+        $this->setUser($this->getDataGenerator()->create_user(['timezone' => 'America/New_York']));
+        $this->assertSame(2025, validity::year_of($newyear));
+    }
+
+    /**
      * The allowed units.
      */
     public function test_units(): void {

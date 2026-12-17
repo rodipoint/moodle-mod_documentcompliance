@@ -21,6 +21,7 @@ use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use mod_documentcompliance\local\document_files;
 use mod_documentcompliance\local\document_manager;
 use mod_documentcompliance\local\filter_preferences;
 use mod_documentcompliance\local\status;
@@ -34,6 +35,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[CoversClass(provider::class)]
+#[CoversClass(user_data_export::class)]
+#[CoversClass(user_data_deletion::class)]
+#[CoversClass(document_files::class)]
 final class provider_test extends \core_privacy\tests\provider_testcase {
     /** @var \context_module Activity context. */
     private \context_module $context;
@@ -87,8 +91,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         ]);
         $plugingenerator->create_document_file($this->otherdocument);
         $manager = document_manager::for_cm(get_coursemodule_from_id('documentcompliance', $activity->cmid));
-        $manager->record_notification($this->document, 'rejected');
-        $manager->record_notification($this->otherdocument, 'submission');
+        $manager->notifications()->record($this->document, 'rejected');
+        $manager->notifications()->record($this->otherdocument, 'submission');
     }
 
     /**

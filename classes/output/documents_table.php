@@ -34,7 +34,7 @@ use stdClass;
 /**
  * Lists documents with view, edit and delete links the viewer is allowed to use.
  *
- * In "everyone" mode it adds the reference and owner columns used by reviewers.
+ * Given the owners, it lists several people's documents and adds the reference and owner columns used by reviewers.
  *
  * @package    mod_documentcompliance
  */
@@ -49,8 +49,8 @@ class documents_table implements \renderable, \templatable {
      * @param permissions $permissions The viewer's permissions.
      * @param int[] $latestids Ids of each owner's latest document per set item (for delete rules).
      * @param stdClass[] $items The activity's set items, keyed by id, to name each document's requirement.
-     * @param bool $everyone Whether the documents belong to several people (adds owner columns).
-     * @param array $owners Owner id => user, needed when $everyone is true.
+     * @param stdClass[]|null $owners Owner id => user when the documents belong to several people
+     *     (adds the owner columns); null for the viewer's own documents.
      */
     public function __construct(
         /** @var stdClass[] Documents to list. */
@@ -61,10 +61,8 @@ class documents_table implements \renderable, \templatable {
         private readonly array $latestids,
         /** @var stdClass[] Set items keyed by id. */
         private readonly array $items,
-        /** @var bool Whether the documents belong to several people. */
-        private readonly bool $everyone = false,
-        /** @var array<int, stdClass> Owner id => user. */
-        private readonly array $owners = [],
+        /** @var array<int, stdClass>|null Owner id => user, or null for the viewer's own documents. */
+        private readonly ?array $owners = null,
     ) {
     }
 
@@ -84,7 +82,7 @@ class documents_table implements \renderable, \templatable {
                 'owner' => $owner ? fullname($owner) : '',
                 'requirement' => $this->requirement($document),
                 'documentname' => $document->documentname,
-                'status' => document_state::label(document_state::of($document)),
+                'status' => document_state::label(document_state::for_document($document)),
                 'rejected' => $document->status === status::REJECTED,
                 'issuedate' => $document->issuedate ? userdate($document->issuedate, $dateformat) : '-',
                 'expirationdate' => $document->expirationdate ? userdate($document->expirationdate, $dateformat) : '-',
@@ -92,7 +90,7 @@ class documents_table implements \renderable, \templatable {
             ];
         }
         return [
-            'everyone' => $this->everyone,
+            'everyone' => $this->owners !== null,
             'hasrows' => !empty($rows),
             'rows' => $rows,
         ];

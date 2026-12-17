@@ -63,7 +63,7 @@ if ($permissions->can_review()) {
         'expirationdate' => $document->expirationdate,
     ]);
     if (optional_param('action', '', PARAM_ALPHA) === 'correct' && ($data = $correctionform->get_data())) {
-        $manager->correct($document, $data, (int) $USER->id);
+        $manager->review()->correct($document, $data, (int) $USER->id);
         redirect($pageurl, get_string('correctionsaved', 'mod_documentcompliance'), null, notification::NOTIFY_SUCCESS);
     }
 }
@@ -76,7 +76,7 @@ if ($permissions->can_decide($document)) {
     }
     if (optional_param('action', '', PARAM_ALPHA) === 'decide' && ($data = $decisionform->get_data())) {
         $approve = (int) $data->signoffdecision === signoff_form::APPROVE;
-        $manager->decide($document, $approve, (string) $data->signoffcomment, (int) $USER->id);
+        $manager->review()->decide($document, $approve, (string) $data->signoffcomment, (int) $USER->id);
         redirect(
             $pageurl,
             get_string($approve ? 'signoffrecorded_pending' : 'signoffrecorded', 'mod_documentcompliance'),
@@ -87,7 +87,7 @@ if ($permissions->can_decide($document)) {
 }
 
 $owner = core_user::get_user($document->userid, '*', MUST_EXIST);
-$document->state = $manager->state_of($document);
+$document->state = $manager->queries()->state_of($document);
 $page = new document_page(
     $document,
     $context,
@@ -105,7 +105,7 @@ if ($correctionform) {
 if ($decisionform) {
     $page->with_decision_form($decisionform->render());
 }
-if ($permissions->can_delete($document, $manager->is_latest($document))) {
+if ($permissions->can_delete($document, $manager->queries()->is_latest($document))) {
     $page->with_delete_link(new moodle_url('/mod/documentcompliance/delete_document.php', ['id' => $document->id]));
 }
 

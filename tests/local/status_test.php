@@ -36,7 +36,7 @@ final class status_test extends \advanced_testcase {
             status::editable(),
             status::deletable(),
             status::awaiting_decision(),
-            status::in_progress(),
+            status::in_progress(true),
         ];
         foreach ($subsets as $subset) {
             $this->assertSame([], array_diff($subset, status::all()));
@@ -51,7 +51,7 @@ final class status_test extends \advanced_testcase {
             $this->assertNotContains($finished, status::editable());
             $this->assertNotContains($finished, status::deletable());
             $this->assertNotContains($finished, status::awaiting_decision());
-            $this->assertNotContains($finished, status::in_progress());
+            $this->assertNotContains($finished, status::in_progress(true));
         }
     }
 

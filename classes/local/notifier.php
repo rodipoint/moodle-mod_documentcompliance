@@ -114,27 +114,31 @@ class notifier {
     /**
      * Warn a document's owner that it expires soon.
      *
-     * @param stdClass $document Document record.
+     * If its expiry will reset the owner's course completion ({@see course_completion_reset::applies()}),
+     * the message says so, whatever the teacher's template contains.
+     *
+     * @param stdClass $document Document record, with itemrequired (the required flag of its set item).
      * @param int $now Current time.
-     * @param bool $resets Whether the owner's course completion is reset when it expires; the message then says so,
-     *     whatever the teacher's template contains.
      * @return bool Whether the message was sent.
      */
-    public function expiry(stdClass $document, int $now, bool $resets = false): bool {
-        return $this->expiration_message('expiry', $document, $now, $resets ? 'expiryresetnotice' : null);
+    public function expiry(stdClass $document, int $now): bool {
+        $notice = course_completion_reset::applies($this->documentcompliance, $document) ? 'expiryresetnotice' : null;
+        return $this->expiration_message('expiry', $document, $now, $notice);
     }
 
     /**
-     * Tell a document's owner that it has expired.
+     * Tell a document's owner that it has expired, leaving them without a valid document for its item.
      *
-     * @param stdClass $document Document record.
+     * Their course completion was then reset if {@see course_completion_reset::applies()}, and the message
+     * says so, whatever the teacher's template contains.
+     *
+     * @param stdClass $document Document record, with itemrequired (the required flag of its set item).
      * @param int $now Current time.
-     * @param bool $wasreset Whether the owner's course completion was reset because of it; the message then says so,
-     *     whatever the teacher's template contains.
      * @return bool Whether the message was sent.
      */
-    public function expired(stdClass $document, int $now, bool $wasreset = false): bool {
-        return $this->expiration_message('expired', $document, $now, $wasreset ? 'expiredresetnotice' : null);
+    public function expired(stdClass $document, int $now): bool {
+        $notice = course_completion_reset::applies($this->documentcompliance, $document) ? 'expiredresetnotice' : null;
+        return $this->expiration_message('expired', $document, $now, $notice);
     }
 
     /**

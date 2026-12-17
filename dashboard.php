@@ -42,6 +42,7 @@ use mod_documentcompliance\local\document_exporter;
 use mod_documentcompliance\local\pdfjs;
 use mod_documentcompliance\local\report_download;
 use mod_documentcompliance\output\dashboard_page;
+use mod_documentcompliance\output\listing_page;
 
 require_login(null, false);
 $context = context_system::instance();
@@ -116,15 +117,14 @@ if ($download !== '') {
     $lines = $filter->describe($scope->activities(), $students[$filter->userid] ?? '');
     (new report_download($compliance, $scope->activities(), $documents, $missing, $lines))
         ->send($download, clean_filename($filename), $groupby, $filter->images);
+    die();
 }
 
 $dashboard = new dashboard_page(
     $scope,
     $filter,
     $students,
-    new dashboard_listing($query, $missing),
-    max(0, $page),
-    $pageurl
+    new listing_page(new dashboard_listing($query, $missing), max(0, $page), $pageurl)
 );
 
 $PAGE->requires->js_call_amd('core/checkbox-toggleall', 'init');

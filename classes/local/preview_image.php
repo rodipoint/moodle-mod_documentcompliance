@@ -131,6 +131,19 @@ class preview_image {
     }
 
     /**
+     * The preview of the uploaded file that a preview's address names, made now if there isn't one yet.
+     *
+     * @param int $contextid Activity context.
+     * @param int $documentid Document.
+     * @param string $filename Last part of the address.
+     * @return stored_file|null Null when the address names no file, or no preview can be made of it.
+     */
+    public static function for_address(int $contextid, int $documentid, string $filename): ?stored_file {
+        $original = self::original($contextid, $documentid, $filename);
+        return $original ? self::get($original) : null;
+    }
+
+    /**
      * Delete previews, when their documents are deleted or replaced.
      *
      * @param int $contextid Activity context.

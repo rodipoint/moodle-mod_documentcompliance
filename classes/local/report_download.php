@@ -101,14 +101,16 @@ class report_download {
     }
 
     /**
-     * Send the download to the browser and stop.
+     * Send the download to the browser.
+     *
+     * The response is complete afterwards: the calling page must stop rather than print anything more.
      *
      * @param string $format PDF or a data format name.
      * @param string $filename File name without extension.
      * @param string $groupby How to group the PDF.
      * @param bool $withimages Whether the PDF shows the documents.
      */
-    public function send(string $format, string $filename, string $groupby, bool $withimages): never {
+    public function send(string $format, string $filename, string $groupby, bool $withimages): void {
         global $USER;
         // Drawing many documents takes a while; don't block the user's other pages meanwhile.
         \core_php_time_limit::raise();
@@ -120,6 +122,5 @@ class report_download {
         } else {
             \core\dataformat::download_data($filename, $format, report::columns(), $this->rows($format));
         }
-        die();
     }
 }

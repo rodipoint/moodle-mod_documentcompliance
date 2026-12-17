@@ -25,8 +25,6 @@
 namespace mod_documentcompliance\output;
 
 use mod_documentcompliance\local\dashboard_filter;
-use mod_documentcompliance\local\dashboard_listing;
-use mod_documentcompliance\local\dashboard_query;
 use mod_documentcompliance\local\dashboard_scope;
 use mod_documentcompliance\local\document_state;
 use mod_documentcompliance\local\report;
@@ -56,9 +54,7 @@ class dashboard_page implements \renderable, \templatable {
      * @param dashboard_scope $scope The reviewer's activities.
      * @param dashboard_filter $filter Current filter.
      * @param array $students User id => name of the students to choose from.
-     * @param dashboard_listing $listing What the filter finds.
-     * @param int $page Page of the list to show, from 0.
-     * @param moodle_url $pageurl This page with the filter, for forms and downloads.
+     * @param listing_page $listing The page of what the filter finds.
      */
     public function __construct(
         /** @var dashboard_scope The reviewer's activities. */
@@ -67,12 +63,8 @@ class dashboard_page implements \renderable, \templatable {
         private readonly dashboard_filter $filter,
         /** @var array<int, string> User id => name. */
         private readonly array $students,
-        /** @var dashboard_listing What the filter finds. */
-        private readonly dashboard_listing $listing,
-        /** @var int Page of the list to show. */
-        private readonly int $page,
-        /** @var moodle_url This page with the filter. */
-        private readonly moodle_url $pageurl,
+        /** @var listing_page The page of what the filter finds. */
+        private readonly listing_page $listing,
     ) {
     }
 
@@ -84,20 +76,18 @@ class dashboard_page implements \renderable, \templatable {
      */
     public function export_for_template(renderer_base $output): array {
         $rows = $this->with_pictures([...$this->submitted_rows(), ...$this->missing_rows()], $output);
-        $total = $this->listing->count();
-        $pagingbar = new \paging_bar($total, $this->page, dashboard_query::PER_PAGE, $this->pageurl);
-        $hasfiles = $this->listing->count_submitted() > 0;
-        return [
+        $pageurl = $this->listing->get_url();
+        // The uploaded files can be downloaded only when there are some.
+        $filesurl = $this->listing->count_submitted() > 0 ? $pageurl : null;
+        return $this->listing->navigation($output, $filesurl) + [
             'filter' => $this->filter_data(),
             'rows' => $rows,
             'hasrows' => !empty($rows),
             'canapprove' => (bool) array_filter(array_column($rows, 'selectable')),
             'totals' => $this->totals(),
-            'formurl' => $this->pageurl->out(false),
+            'formurl' => $pageurl->out(false),
             'sesskey' => sesskey(),
             'togglegroup' => self::TOGGLE_GROUP,
-            'pagingbar' => $output->render($pagingbar),
-            'downloads' => $total ? (new downloads($this->pageurl, $hasfiles))->export_for_template($output) : null,
         ];
     }
 
@@ -182,14 +172,14 @@ class dashboard_page implements \renderable, \templatable {
      * @return array[]
      */
     private function submitted_rows(): array {
-        $documents = $this->listing->submitted($this->page, dashboard_query::PER_PAGE);
+        $documents = $this->listing->documents();
         $reportrows = report::rows_for($documents, $this->scope->activities());
         $rows = [];
         foreach ($documents as $document) {
             $row = $reportrows[$document->id];
             $url = (new moodle_url('/mod/documentcompliance/view_document.php', ['id' => $document->id]))->out(false);
             $activity = $this->scope->activities()[(int) $document->documentcompliance];
-            $rows[] = self::row($row, $activity, (int) $document->userid, document_state::of($document)) + [
+            $rows[] = self::row($row, $activity, (int) $document->userid, document_state::for_document($document)) + [
                 'id' => (int) $document->id,
                 'lastmodified' => userdate($document->timemodified, get_string('strftimedatetimeshort', 'langconfig')),
                 'reviewurl' => $url,
@@ -212,7 +202,7 @@ class dashboard_page implements \renderable, \templatable {
      * @return array[]
      */
     private function missing_rows(): array {
-        $entries = $this->listing->missing($this->page, dashboard_query::PER_PAGE);
+        $entries = $this->listing->missing();
         return array_map(function (stdClass $entry): array {
             $activity = $this->scope->activities()[$entry->activityid];
             return self::row($entry->cells, $activity, $entry->userid, dashboard_filter::NOT_SUBMITTED) + [
