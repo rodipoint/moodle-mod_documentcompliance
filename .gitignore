@@ -3,3 +3,6 @@
 
 # JS test tooling
 node_modules/
+
+# Local sample documents for manual testing
+testimages/
