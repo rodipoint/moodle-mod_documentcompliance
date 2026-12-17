@@ -249,7 +249,7 @@ class dashboard_page implements \renderable, \templatable {
         global $DB;
         $fields = \core_user\fields::for_userpic()->get_sql('', false, '', '', false)->selects;
         $users = $DB->get_records_list('user', 'id', array_unique(array_column($rows, 'userid')), '', $fields);
-        // The name is beside the picture, so the picture needs neither a link nor a description.
+        // The picture sits inside the link around the name, so it needs neither a link of its own nor a description.
         $options = ['size' => self::PICTURE_SIZE, 'link' => false, 'alttext' => false];
         return array_map(fn($row) => $row + [
             'picture' => isset($users[$row['userid']]) ? $output->user_picture($users[$row['userid']], $options) : '',

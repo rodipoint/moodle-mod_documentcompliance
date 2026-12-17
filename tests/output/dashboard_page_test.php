@@ -101,6 +101,11 @@ final class dashboard_page_test extends \advanced_testcase {
         $this->assertSame(3, substr_count($html, 'class="userinitials') + substr_count($html, 'class="userpicture'));
         $this->assertSame(2, substr_count($html, 'user/view.php?id=' . $student->id . '&amp;course=' . $course->id));
         $this->assertSame(1, substr_count($html, 'user/view.php?id=' . $bea->id . '&amp;course=' . $course->id));
+        // The picture is part of the profile link, so clicking it opens the profile too.
+        $this->assertSame(3, preg_match_all(
+            '~<a href="[^"]*user/view\.php[^"]*"[^>]*>\s*<(?:span|img)[^>]*class="(?:userinitials|userpicture)~',
+            $html
+        ));
         $this->assertStringContainsString(status_badge::classes(status::SUBMITTED) . '">', $html);
         // The downloads come after the list.
         $this->assertGreaterThan(strpos($html, 'name="documentids[]"'), strpos($html, 'mod-documentcompliance-downloads'));
