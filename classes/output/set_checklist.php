@@ -69,24 +69,35 @@ class set_checklist implements \renderable, \templatable {
         $dateformat = get_string('strftimedate', 'langconfig');
         $rows = [];
         foreach ($this->items as $item) {
-            $current = $this->progress[(int) $item->id]->current ?? null;
-            $inprogress = $this->progress[(int) $item->id]->inprogress ?? null;
-            $document = $current ?? $inprogress;
-            $state = $document ? document_state::for_document($document) : null;
-            $renewalstate = $current && $inprogress ? document_state::for_document($inprogress) : null;
-            $rows[] = [
-                'name' => format_string($item->name, true, ['escape' => false]),
-                'required' => !empty($item->required),
-                'status' => $state ? document_state::label($state) : get_string('notsubmitted', 'mod_documentcompliance'),
-                'badge' => status_badge::classes((string) $state),
-                'done' => $current && $state !== status::EXPIRED,
-                'renewal' => $renewalstate ? document_state::label($renewalstate) : null,
-                'renewalbadge' => $renewalstate ? status_badge::classes($renewalstate) : null,
-                'expirationdate' => $document && $document->expirationdate ? userdate($document->expirationdate, $dateformat) : '',
-                'actions' => $this->actions($item, $current, $inprogress),
-            ];
+            $rows[] = $this->row($item, $dateformat);
         }
         return ['rows' => $rows, 'summary' => self::summary($rows)];
+    }
+
+    /**
+     * One item's row: its status, any renewal under way, and what the student can do next.
+     *
+     * @param stdClass $item Set item.
+     * @param string $dateformat Format for the expiration date.
+     * @return array
+     */
+    private function row(stdClass $item, string $dateformat): array {
+        $current = $this->progress[(int) $item->id]->current ?? null;
+        $inprogress = $this->progress[(int) $item->id]->inprogress ?? null;
+        $document = $current ?? $inprogress;
+        $state = $document ? document_state::for_document($document) : null;
+        $renewalstate = $current && $inprogress ? document_state::for_document($inprogress) : null;
+        return [
+            'name' => format_string($item->name, true, ['escape' => false]),
+            'required' => !empty($item->required),
+            'status' => $state ? document_state::label($state) : get_string('notsubmitted', 'mod_documentcompliance'),
+            'badge' => status_badge::classes((string) $state),
+            'done' => $current && $state !== status::EXPIRED,
+            'renewal' => $renewalstate ? document_state::label($renewalstate) : null,
+            'renewalbadge' => $renewalstate ? status_badge::classes($renewalstate) : null,
+            'expirationdate' => $document && $document->expirationdate ? userdate($document->expirationdate, $dateformat) : '',
+            'actions' => $this->actions($item, $current, $inprogress),
+        ];
     }
 
     /**

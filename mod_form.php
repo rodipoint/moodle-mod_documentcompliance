@@ -118,7 +118,21 @@ class mod_documentcompliance_mod_form extends moodleform_mod {
         $this->add_message_fields($config, 'notifyapproved', 'notifyrejection');
         $this->add_message_fields($config, 'notifyrejected', 'notifyrejection');
 
-        // Course completion section.
+        $this->add_course_reset_elements();
+
+        // Standard buttons.
+        $this->standard_coursemodule_elements();
+
+        // Add action buttons to ensure form can be submitted.
+        $this->add_action_buttons();
+    }
+
+    /**
+     * Add the course completion section: whether an expiring document resets the student's course, and when.
+     */
+    private function add_course_reset_elements(): void {
+        $mform = $this->_form;
+
         $mform->addElement('header', 'completionsettings', get_string('completionsettings', 'mod_documentcompliance'));
 
         // Reset the course when a needed document expires.
@@ -141,12 +155,6 @@ class mod_documentcompliance_mod_form extends moodleform_mod {
             '',
             get_string('coursecompleterenew_note', 'mod_documentcompliance')
         );
-
-        // Standard buttons.
-        $this->standard_coursemodule_elements();
-
-        // Add action buttons to ensure form can be submitted.
-        $this->add_action_buttons();
     }
 
     /** @var int Item rows added by the "add another document" button. */

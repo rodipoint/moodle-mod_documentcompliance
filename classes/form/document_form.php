@@ -181,24 +181,9 @@ class document_form extends \moodleform {
      */
     private function validate_file(int $draftitemid): array {
         global $USER;
-        $files = get_file_storage()->get_area_files(
-            \context_user::instance($USER->id)->id,
-            'user',
-            'draft',
-            $draftitemid,
-            'id',
-            false
-        );
-        if (!$files) {
-            return ['documentfile' => get_string('documentfilerequired', 'mod_documentcompliance')];
-        }
         // Refuse it now, while the uploader can pick another file, rather than leave the reviewer one that won't open.
-        foreach ($files as $file) {
-            if (!uploaded_file_check::is_genuine($file)) {
-                return ['documentfile' => get_string('documentfileinvalid', 'mod_documentcompliance')];
-            }
-        }
-        return [];
+        $problem = uploaded_file_check::draft_problem((int) $USER->id, $draftitemid);
+        return $problem ? ['documentfile' => get_string($problem, 'mod_documentcompliance')] : [];
     }
 
     /**

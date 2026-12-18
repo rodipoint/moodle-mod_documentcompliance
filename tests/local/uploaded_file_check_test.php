@@ -97,4 +97,34 @@ final class uploaded_file_check_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->assertSame($expected, uploaded_file_check::is_genuine($this->file($filename, $content)));
     }
+
+    /**
+     * A draft area is refused when it is empty or holds a file that isn't what its name says, and accepted otherwise.
+     */
+    public function test_draft_problem(): void {
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        $fs = get_file_storage();
+        $draft = function (string $filename, string $content) use ($fs, $user): int {
+            $itemid = file_get_unused_draft_itemid();
+            $fs->create_file_from_string([
+                'contextid' => \context_user::instance($user->id)->id,
+                'component' => 'user',
+                'filearea' => 'draft',
+                'itemid' => $itemid,
+                'filepath' => '/',
+                'filename' => $filename,
+            ], $content);
+            return $itemid;
+        };
+
+        $this->assertSame('documentfilerequired', uploaded_file_check::draft_problem($user->id, file_get_unused_draft_itemid()));
+        $this->assertSame('documentfileinvalid', uploaded_file_check::draft_problem($user->id, $draft('card.pdf', 'not a pdf')));
+        $this->assertNull(uploaded_file_check::draft_problem($user->id, $draft('card.pdf', '%PDF-1.7')));
+
+        // Another user's draft area is not the uploader's: it reads as empty.
+        $other = $this->getDataGenerator()->create_user();
+        $this->assertSame('documentfilerequired', uploaded_file_check::draft_problem($other->id, $draft('card.pdf', '%PDF-1.7')));
+    }
 }

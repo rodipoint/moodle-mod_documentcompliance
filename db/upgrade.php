@@ -22,6 +22,10 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/upgradelib.php');
+
 /**
  * Brings the database of an installed copy up to the current version.
  *
@@ -65,11 +69,7 @@ function xmldb_documentcompliance_upgrade(int $oldversion): bool {
             new xmldb_field('notifyexpiredsubject', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'notifyexpired'),
             new xmldb_field('notifyexpiredmsg', XMLDB_TYPE_TEXT, null, null, null, null, null, 'notifyexpiredsubject'),
         ];
-        foreach ($texts as $field) {
-            if (!$dbman->field_exists($table, $field)) {
-                $dbman->add_field($table, $field);
-            }
-        }
+        documentcompliance_add_missing_fields($dbman, $table, $texts);
 
         upgrade_mod_savepoint(true, 2026121411, 'documentcompliance');
     }
@@ -87,9 +87,7 @@ function xmldb_documentcompliance_upgrade(int $oldversion): bool {
             '0',
             'coursecompleterenew'
         );
-        if (!$dbman->field_exists($table, $field)) {
-            $dbman->add_field($table, $field);
-        }
+        documentcompliance_add_missing_fields($dbman, $table, [$field]);
 
         upgrade_mod_savepoint(true, 2026121702, 'documentcompliance');
     }
