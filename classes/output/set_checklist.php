@@ -86,18 +86,30 @@ class set_checklist implements \renderable, \templatable {
         $inprogress = $this->progress[(int) $item->id]->inprogress ?? null;
         $document = $current ?? $inprogress;
         $state = $document ? document_state::for_document($document) : null;
-        $renewalstate = $current && $inprogress ? document_state::for_document($inprogress) : null;
         return [
             'name' => format_string($item->name, true, ['escape' => false]),
             'required' => !empty($item->required),
             'status' => $state ? document_state::label($state) : get_string('notsubmitted', 'mod_documentcompliance'),
             'badge' => status_badge::classes((string) $state),
             'done' => $current && $state !== status::EXPIRED,
-            'renewal' => $renewalstate ? document_state::label($renewalstate) : null,
-            'renewalbadge' => $renewalstate ? status_badge::classes($renewalstate) : null,
             'expirationdate' => $document && $document->expirationdate ? userdate($document->expirationdate, $dateformat) : '',
             'actions' => $this->actions($item, $current, $inprogress),
-        ];
+        ] + self::renewal($current, $inprogress);
+    }
+
+    /**
+     * The status of a renewal under way: a new copy submitted while the current document still counts.
+     *
+     * @param stdClass|null $current The student's document that counts.
+     * @param stdClass|null $inprogress The document they are working on.
+     * @return array renewal (status label) and renewalbadge (badge classes), both null when there is no renewal.
+     */
+    private static function renewal(?stdClass $current, ?stdClass $inprogress): array {
+        if (!$current || !$inprogress) {
+            return ['renewal' => null, 'renewalbadge' => null];
+        }
+        $state = document_state::for_document($inprogress);
+        return ['renewal' => document_state::label($state), 'renewalbadge' => status_badge::classes($state)];
     }
 
     /**
